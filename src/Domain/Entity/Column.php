@@ -33,7 +33,7 @@ class Column
     private Board $board;
 
     /** @var Collection<int, Card> */
-    #[ORM\OneToMany(targetEntity: Card::class, mappedBy: 'column')]
+    #[ORM\OneToMany(targetEntity: Card::class, mappedBy: 'column', cascade: ['remove'])]
     #[ORM\OrderBy(['position' => 'ASC'])]
     private Collection $cards;
 

@@ -29,7 +29,7 @@ class Board
     private Project $project;
 
     /** @var Collection<int, Column> */
-    #[ORM\OneToMany(targetEntity: Column::class, mappedBy: 'board')]
+    #[ORM\OneToMany(targetEntity: Column::class, mappedBy: 'board', cascade: ['remove'])]
     #[ORM\OrderBy(['position' => 'ASC'])]
     private Collection $columns;
 

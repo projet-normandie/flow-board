@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Infrastructure\Doctrine\Repository;
 
 use App\Domain\Entity\Board;
+use App\Domain\Entity\Card;
+use App\Domain\Entity\Column;
 use App\Domain\Entity\Project;
+use App\Domain\Entity\User;
 use App\Infrastructure\Doctrine\Repository\BoardRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -83,5 +86,37 @@ final class BoardRepositoryTest extends KernelTestCase
         $results = $this->repository->findByProject($project);
 
         self::assertSame([], $results);
+    }
+
+    public function testRemovingBoardCascadesToColumnsAndCards(): void
+    {
+        $project = (new Project())->setName('P')->setColor('#3b82f6');
+        $board = (new Board())->setName('Board')->setProject($project);
+        $column = (new Column())->setName('To Do')->setPosition(1000)->setBoard($board);
+        $author = (new User())->setEmail(uniqid('u') . '@test.com')->setPassword('pass')->setFullName('Author');
+        $card = (new Card())->setTitle('Card')->setPosition(1000)->setAuthor($author)->setColumn($column);
+
+        $this->em->persist($project);
+        $this->em->persist($board);
+        $this->em->persist($column);
+        $this->em->persist($author);
+        $this->em->persist($card);
+        $this->em->flush();
+
+        $boardId = $board->getId();
+        $columnId = $column->getId();
+        $cardId = $card->getId();
+
+        $this->em->clear();
+        $managedBoard = $this->em->find(Board::class, $boardId);
+        self::assertNotNull($managedBoard);
+
+        $this->em->remove($managedBoard);
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertNull($this->em->find(Board::class, $boardId));
+        self::assertNull($this->em->find(Column::class, $columnId));
+        self::assertNull($this->em->find(Card::class, $cardId));
     }
 }
