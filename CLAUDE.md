@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-FlowBoard — Kanban task management app built with Symfony 8.0, Twig, Webpack Encore, MySQL. Early development stage (scaffolding in place, entities/controllers not yet built).
+FlowBoard — Kanban task management app built with Symfony 8.2, Twig, Webpack Encore, MySQL. Early development stage (scaffolding in place, entities/controllers not yet built).
 
 ## Commands
 
@@ -45,7 +45,7 @@ make worker                 # Consume the async transport (emails, notifications
   - `src/Application/` — Use Cases (Command/Query handlers), DTOs, Ports (interfaces for infrastructure)
   - `src/Infrastructure/` — Doctrine repositories, external services, persistence adapters
   - `src/Presentation/` — Controllers, Forms, Twig templates, Stimulus controllers
-- **PHP 8.4+**, Symfony 8.0, PSR-12 code style, PHPStan level 9
+- **PHP 8.4+**, Symfony 8.2, PSR-12 code style, PHPStan level 9
 - **Database**: MySQL 16 (Docker via `compose.yaml`), Doctrine ORM with PHP attribute mapping
 - **Frontend**: Webpack Encore, Bootstrap 5, Sass, Stimulus (via `@symfony/stimulus-bridge`), Turbo, Quill (rich text), Tom Select
 - **Routing**: attribute-based (`#[Route]` on controllers), auto-discovered via `config/routes.yaml`
