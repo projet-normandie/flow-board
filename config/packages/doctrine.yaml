@@ -32,6 +32,12 @@ doctrine:
             audit:
                 connection: audit
                 naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
+                # Doctrine Bundle 3.4+ auto-discovers every entity class in the project for an
+                # entity manager that has neither "mappings" nor "auto_mapping" configured (as
+                # soon as Symfony 8.2 + doctrine/orm 3.6 are both present, which our 8.2 upgrade
+                # triggered). This EM should only hold what damienharper/auditor-bundle manages
+                # dynamically, so disable the auto-discovery explicitly.
+                auto_discover_entities: false
 
 when@test:
     doctrine:
