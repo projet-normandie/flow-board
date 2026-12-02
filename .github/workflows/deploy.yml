@@ -40,13 +40,22 @@ jobs:
                   echo "${{ secrets.SSH_PRIVATE_KEY }}" | tr -d '\r' > ~/.ssh/id_ed25519
                   chmod 600 ~/.ssh/id_ed25519
                   ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+                  eval $(ssh-agent -a /tmp/ssh_agent.sock)
+                  ssh-add ~/.ssh/id_ed25519
               env:
                   SSH_AUTH_SOCK: /tmp/ssh_agent.sock
 
-            - name: Deploy
+            - name: Enable maintenance mode
+              env:
+                  SSH_AUTH_SOCK: /tmp/ssh_agent.sock
               run: |
-                  eval $(ssh-agent -a /tmp/ssh_agent.sock)
-                  ssh-add ~/.ssh/id_ed25519
+                  ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+                    "touch ${{ secrets.DEPLOY_PATH }}/var/maintenance.lock"
+
+            - name: Deploy
+              env:
+                  SSH_AUTH_SOCK: /tmp/ssh_agent.sock
+              run: |
                   rsync -azv --delete \
                     -e "ssh -p ${{ secrets.SSH_PORT }}" \
                     --exclude='.git' \
@@ -55,3 +64,11 @@ jobs:
                     --exclude='.env.local' \
                     ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.DEPLOY_PATH }}/
                   ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "cd ${{ secrets.DEPLOY_PATH }} && rm -rf var/cache/prod && php bin/console cache:clear && php bin/console doctrine:migrations:migrate --no-interaction"
+
+            - name: Disable maintenance mode
+              if: success()
+              env:
+                  SSH_AUTH_SOCK: /tmp/ssh_agent.sock
+              run: |
+                  ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+                    "rm -f ${{ secrets.DEPLOY_PATH }}/var/maintenance.lock"
