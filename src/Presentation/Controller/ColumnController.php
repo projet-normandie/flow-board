@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Controller;
 
+use App\Application\Security\ProjectVoter;
 use App\Domain\Entity\Column;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -23,6 +24,8 @@ class ColumnController extends AbstractController
         Column $column,
         EntityManagerInterface $entityManager,
     ): JsonResponse {
+        $this->denyAccessUnlessGranted(ProjectVoter::VIEW, $column->getBoard()->getProject());
+
         /** @var array{position?: int} $data */
         $data = json_decode($request->getContent(), true);
 

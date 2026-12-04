@@ -64,6 +64,7 @@ project.flash.created: Projet créé avec succès.
 project.flash.updated: Projet modifié avec succès.
 project.flash.deleted: Projet supprimé avec succès.
 project.confirm_delete: Êtes-vous sûr de vouloir supprimer ce projet ?
+project.users: Membres
 
 # Label
 label.title: Labels
@@ -94,6 +95,7 @@ user.empty: Aucun utilisateur pour le moment.
 user.full_name: Nom complet
 user.roles: Rôles
 user.job_title: Poste
+user.projects: Projets
 user.enabled: Activé
 user.placeholder.select: "— Sélectionner —"
 user.flash.created: Utilisateur créé avec succès.

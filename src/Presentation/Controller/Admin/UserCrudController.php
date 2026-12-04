@@ -10,6 +10,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
+use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
@@ -42,5 +43,8 @@ class UserCrudController extends AbstractCrudController
             ->setChoices(JobTitle::cases())
             ->setRequired(false);
         yield BooleanField::new('enabled', 'user.enabled');
+        yield AssociationField::new('projects', 'user.projects')
+            ->hideOnIndex()
+            ->setFormTypeOption('by_reference', false);
     }
 }

@@ -9,7 +9,9 @@ use App\Domain\Entity\Column;
 use App\Domain\Entity\Enum\CardPriority;
 use App\Domain\Entity\Label;
 use App\Domain\Entity\User;
+use App\Infrastructure\Doctrine\Repository\ColumnRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -24,6 +26,12 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  */
 class CardFormType extends AbstractType
 {
+    public function __construct(
+        private readonly Security $security,
+        private readonly ColumnRepository $columnRepository,
+    ) {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -47,11 +55,14 @@ class CardFormType extends AbstractType
             ]);
 
         if (!$options['edit_mode']) {
+            /** @var User $user */
+            $user = $this->security->getUser();
+            $seeAll = $this->security->isGranted('ROLE_ADMIN');
+
             $builder->add('column', EntityType::class, [
                 'class' => Column::class,
                 'label' => 'card.column',
-                'query_builder' => fn ($repository) => $repository->createQueryBuilder('c')
-                    ->orderBy('c.position', 'ASC'),
+                'query_builder' => fn () => $this->columnRepository->createAccessibleQueryBuilder($user, $seeAll),
             ]);
         }
 

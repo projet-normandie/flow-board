@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Domain\Entity;
 
 use App\Domain\Entity\Card;
 use App\Domain\Entity\Enum\JobTitle;
+use App\Domain\Entity\Project;
 use App\Domain\Entity\User;
 use PHPUnit\Framework\TestCase;
 
@@ -107,6 +108,43 @@ final class UserTest extends TestCase
     public function testLoginHistoriesCollectionIsEmptyByDefault(): void
     {
         self::assertCount(0, $this->user->getLoginHistories());
+    }
+
+    public function testProjectsCollectionIsEmptyByDefault(): void
+    {
+        self::assertCount(0, $this->user->getProjects());
+    }
+
+    public function testAddProject(): void
+    {
+        $project = (new Project())->setName('Project')->setColor('#ffffff');
+
+        $this->user->addProject($project);
+
+        self::assertCount(1, $this->user->getProjects());
+        self::assertTrue($this->user->getProjects()->contains($project));
+        self::assertTrue($project->getUsers()->contains($this->user));
+    }
+
+    public function testAddProjectIsIdempotent(): void
+    {
+        $project = (new Project())->setName('Project')->setColor('#ffffff');
+
+        $this->user->addProject($project);
+        $this->user->addProject($project);
+
+        self::assertCount(1, $this->user->getProjects());
+    }
+
+    public function testRemoveProject(): void
+    {
+        $project = (new Project())->setName('Project')->setColor('#ffffff');
+
+        $this->user->addProject($project);
+        $this->user->removeProject($project);
+
+        self::assertCount(0, $this->user->getProjects());
+        self::assertFalse($project->getUsers()->contains($this->user));
     }
 
     public function testToString(): void

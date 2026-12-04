@@ -33,3 +33,4 @@ phpstan.neon
 ###< PHPSTORM ###
 
 /.claude/feature-status/
+/.superpowers/

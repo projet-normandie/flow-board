@@ -30,6 +30,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Twig\Environment;
 
@@ -171,6 +172,50 @@ final class CardControllerTest extends TestCase
         $this->controller->new(new Request(), $entityManager, $cardRepository);
     }
 
+    // -- newInColumn() ----------------------------------------------------------
+
+    public function testNewInColumnRendersFormWhenGranted(): void
+    {
+        $column = $this->createColumnWithBoardProject();
+
+        $form = $this->createStub(FormInterface::class);
+        $form->method('isSubmitted')->willReturn(false);
+        $form->method('createView')->willReturn($this->createStub(FormView::class));
+
+        $this->formFactory->method('create')->willReturn($form);
+        $this->twig->method('render')->willReturn('<html>new modal</html>');
+
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $cardRepository = $this->createStub(CardRepository::class);
+
+        $response = $this->controller->newInColumn(
+            $column,
+            new Request(),
+            $entityManager,
+            $cardRepository,
+        );
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame('<html>new modal</html>', $response->getContent());
+    }
+
+    public function testNewInColumnDeniesAccessWhenNotGranted(): void
+    {
+        $column = $this->createColumnWithBoardProject();
+
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturn(false);
+        $this->container->set('security.authorization_checker', $authorizationChecker);
+        $this->controller->setContainer($this->container);
+
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $cardRepository = $this->createStub(CardRepository::class);
+
+        $this->expectException(AccessDeniedException::class);
+
+        $this->controller->newInColumn($column, new Request(), $entityManager, $cardRepository);
+    }
+
     // -- show() ---------------------------------------------------------------
 
     public function testShowRendersModal(): void
@@ -188,7 +233,43 @@ final class CardControllerTest extends TestCase
         self::assertSame('<html>show modal</html>', $response->getContent());
     }
 
+    public function testShowDeniesAccessWhenNotGranted(): void
+    {
+        $card = $this->createCardWithColumnBoardProject();
+
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturn(false);
+        $this->container->set('security.authorization_checker', $authorizationChecker);
+        $this->controller->setContainer($this->container);
+
+        $activityService = $this->createStub(ActivityService::class);
+
+        $this->expectException(AccessDeniedException::class);
+
+        $this->controller->show($card, $activityService);
+    }
+
     // -- delete() -------------------------------------------------------------
+
+    public function testDeleteDeniesAccessWhenNotGranted(): void
+    {
+        $card = $this->createCardWithColumnBoardProject();
+
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturn(false);
+        $this->container->set('security.authorization_checker', $authorizationChecker);
+        $this->controller->setContainer($this->container);
+
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::never())->method('remove');
+
+        $request = new Request(request: ['_token' => 'any-token']);
+        $request->setMethod('POST');
+
+        $this->expectException(AccessDeniedException::class);
+
+        $this->controller->delete($request, $card, $entityManager);
+    }
 
     public function testDeleteRemovesCardWithValidCsrfToken(): void
     {
@@ -262,10 +343,12 @@ final class CardControllerTest extends TestCase
 
     // -- move() ---------------------------------------------------------------
 
-    public function testMoveUpdatesCardColumnAndPosition(): void
+    public function testMoveAllowsDestinationInSameProject(): void
     {
         $card = $this->createCardWithColumnBoardProject();
-        $newColumn = new Column();
+        /** @var Column $sourceColumn */
+        $sourceColumn = $card->getColumn();
+        $newColumn = $this->createColumnInProject($sourceColumn->getBoard());
 
         $columnRepository = $this->createStub(ColumnRepository::class);
         $columnRepository->method('find')->willReturn($newColumn);
@@ -282,6 +365,26 @@ final class CardControllerTest extends TestCase
         self::assertSame('{"success":true}', $response->getContent());
         self::assertSame($newColumn, $card->getColumn());
         self::assertSame(2000, $card->getPosition());
+    }
+
+    public function testMoveRejectsDestinationInDifferentProject(): void
+    {
+        $card = $this->createCardWithColumnBoardProject();
+        $otherProjectColumn = $this->createColumnWithBoardProject();
+        $this->setEntityId($otherProjectColumn->getBoard()->getProject(), 99);
+
+        $columnRepository = $this->createStub(ColumnRepository::class);
+        $columnRepository->method('find')->willReturn($otherProjectColumn);
+
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::never())->method('flush');
+
+        $request = new Request(content: '{"columnId":5,"position":2000}');
+        $request->setMethod('POST');
+
+        $response = $this->controller->move($request, $card, $entityManager, $columnRepository);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
     }
 
     public function testMoveReturnsBadRequestWhenMissingData(): void
@@ -353,6 +456,15 @@ final class CardControllerTest extends TestCase
 
         $column = new Column();
         $this->setEntityId($column, 3);
+        $column->setBoard($board);
+
+        return $column;
+    }
+
+    private function createColumnInProject(Board $board): Column
+    {
+        $column = new Column();
+        $this->setEntityId($column, 5);
         $column->setBoard($board);
 
         return $column;

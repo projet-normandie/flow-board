@@ -72,12 +72,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToMany(targetEntity: LoginHistory::class, mappedBy: 'user')]
     private Collection $loginHistories;
 
+    /** @var Collection<int, Project> */
+    #[ORM\ManyToMany(targetEntity: Project::class, mappedBy: 'users')]
+    private Collection $projects;
+
     public function __construct()
     {
         $this->authoredCards = new ArrayCollection();
         $this->cards = new ArrayCollection();
         $this->comments = new ArrayCollection();
         $this->loginHistories = new ArrayCollection();
+        $this->projects = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -238,6 +243,33 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getLoginHistories(): Collection
     {
         return $this->loginHistories;
+    }
+
+    /**
+     * @return Collection<int, Project>
+     */
+    public function getProjects(): Collection
+    {
+        return $this->projects;
+    }
+
+    public function addProject(Project $project): static
+    {
+        if (!$this->projects->contains($project)) {
+            $this->projects->add($project);
+            $project->addUser($this);
+        }
+
+        return $this;
+    }
+
+    public function removeProject(Project $project): static
+    {
+        if ($this->projects->removeElement($project)) {
+            $project->removeUser($this);
+        }
+
+        return $this;
     }
 
     public function eraseCredentials(): void

@@ -8,6 +8,7 @@ use App\Domain\Entity\Board;
 use App\Domain\Entity\Card;
 use App\Domain\Entity\Column;
 use App\Domain\Entity\Enum\CardPriority;
+use App\Domain\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
@@ -104,14 +105,23 @@ class CardRepository extends ServiceEntityRepository
     /**
      * @return Card[]
      */
-    public function findClosedCards(): array
+    public function findClosedCards(User $user, bool $seeAll): array
     {
-        /** @var Card[] $cards */
-        $cards = $this->createQueryBuilder('c')
+        $qb = $this->createQueryBuilder('c')
             ->where('c.closedAt IS NOT NULL')
-            ->orderBy('c.closedAt', 'DESC')
-            ->getQuery()
-            ->getResult();
+            ->orderBy('c.closedAt', 'DESC');
+
+        if (!$seeAll) {
+            $qb->join('c.column', 'col')
+                ->join('col.board', 'b')
+                ->join('b.project', 'p')
+                ->join('p.users', 'u')
+                ->andWhere('u = :user')
+                ->setParameter('user', $user);
+        }
+
+        /** @var Card[] $cards */
+        $cards = $qb->getQuery()->getResult();
 
         return $cards;
     }

@@ -7,6 +7,7 @@ namespace App\Application\Service;
 use App\Application\DTO\ActivityItem;
 use App\Application\DTO\ActivityType;
 use App\Domain\Entity\Card;
+use App\Domain\Entity\User;
 use App\Infrastructure\Doctrine\Repository\CardRepository;
 use App\Infrastructure\Doctrine\Repository\ColumnRepository;
 use App\Infrastructure\Doctrine\Repository\CommentRepository;
@@ -71,7 +72,7 @@ class ActivityService
     /**
      * @return list<array{item: ActivityItem, card: Card|null}>
      */
-    public function getRecentActivity(int $limit = 15): array
+    public function getRecentActivity(User $user, bool $seeAll, int $limit = 15): array
     {
         $query = $this->reader->createQuery(Card::class, [
             'page_size' => $limit * 3,
@@ -83,16 +84,33 @@ class ActivityService
 
         $results = [];
         foreach ($entries as $entry) {
-            $auditItems = $this->buildAuditItems($entry);
             /** @var Card|null $card */
             $card = $this->cardRepository->find((int) $entry->objectId);
 
+            if (!$this->isEntryAccessible($card, $user, $seeAll)) {
+                continue;
+            }
+
+            $auditItems = $this->buildAuditItems($entry);
             foreach ($auditItems as $item) {
                 $results[] = ['item' => $item, 'card' => $card];
             }
         }
 
         return \array_slice($results, 0, $limit);
+    }
+
+    public function isEntryAccessible(?Card $card, User $user, bool $seeAll): bool
+    {
+        if ($seeAll) {
+            return true;
+        }
+
+        if ($card === null) {
+            return false;
+        }
+
+        return $card->getColumn()?->getBoard()->getProject()->getUsers()->contains($user) ?? false;
     }
 
     /**

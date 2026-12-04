@@ -64,6 +64,7 @@ project.flash.created: Project created successfully.
 project.flash.updated: Project updated successfully.
 project.flash.deleted: Project deleted successfully.
 project.confirm_delete: Are you sure you want to delete this project?
+project.users: Members
 
 # Label
 label.title: Labels
@@ -94,6 +95,7 @@ user.empty: No users yet.
 user.full_name: Full name
 user.roles: Roles
 user.job_title: Job title
+user.projects: Projects
 user.enabled: Enabled
 user.placeholder.select: "— Select —"
 user.flash.created: User created successfully.

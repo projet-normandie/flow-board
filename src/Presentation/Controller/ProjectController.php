@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Controller;
 
 use App\Application\Security\CardVoter;
+use App\Application\Security\ProjectVoter;
 use App\Domain\Entity\Card;
 use App\Domain\Entity\Enum\CardPriority;
 use App\Domain\Entity\Project;
@@ -27,6 +28,8 @@ class ProjectController extends AbstractController
     #[Route('/project/{id}', name: 'app_project', methods: ['GET'])]
     public function index(Project $project, BoardRepository $boardRepository): Response
     {
+        $this->denyAccessUnlessGranted(ProjectVoter::VIEW, $project);
+
         $boards = $boardRepository->findByProject($project);
 
         if ($boards === []) {
@@ -52,6 +55,8 @@ class ProjectController extends AbstractController
         UrlGeneratorInterface $urlGenerator,
         CsrfTokenManagerInterface $csrfTokenManager,
     ): Response {
+        $this->denyAccessUnlessGranted(ProjectVoter::VIEW, $project);
+
         $board = $boardRepository->find($boardId);
 
         if ($board === null || $board->getProject()->getId() !== $project->getId()) {

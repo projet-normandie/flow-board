@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Infrastructure\Doctrine\Repository;
 
 use App\Domain\Entity\Project;
+use App\Domain\Entity\User;
 use App\Infrastructure\Doctrine\Repository\ProjectRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -47,5 +48,32 @@ final class ProjectRepositoryTest extends KernelTestCase
 
         self::assertNotEmpty($results);
         self::assertContains($project, $results);
+    }
+
+    public function testFindByUserReturnsOnlyMemberProjects(): void
+    {
+        $user = (new User())->setEmail('u@test.dev')->setPassword('x')->setFullName('U');
+        $memberProject = (new Project())->setName('Member Project')->setColor('#111111');
+        $otherProject = (new Project())->setName('Other Project')->setColor('#222222');
+        $memberProject->addUser($user);
+
+        $this->em->persist($user);
+        $this->em->persist($memberProject);
+        $this->em->persist($otherProject);
+        $this->em->flush();
+
+        $results = $this->repository->findByUser($user);
+
+        self::assertContains($memberProject, $results);
+        self::assertNotContains($otherProject, $results);
+    }
+
+    public function testFindByUserReturnsEmptyArrayForUserWithNoProjects(): void
+    {
+        $user = (new User())->setEmail('lonely@test.dev')->setPassword('x')->setFullName('Lonely');
+        $this->em->persist($user);
+        $this->em->flush();
+
+        self::assertSame([], $this->repository->findByUser($user));
     }
 }

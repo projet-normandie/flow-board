@@ -135,6 +135,83 @@ final class CardRepositoryTest extends KernelTestCase
         self::assertSame('Assigned', $results[0]->getTitle());
     }
 
+    public function testFindClosedCardsReturnsOnlyMemberProjectCards(): void
+    {
+        $user = (new User())->setEmail(uniqid('u') . '@test.com')->setPassword('pass')->setFullName('U');
+
+        $projectA = (new Project())->setName('A')->setColor('#111111');
+        $projectA->addUser($user);
+        $boardA = (new Board())->setName('BA')->setProject($projectA);
+        $columnA = (new Column())->setName('CA')->setPosition(1000)->setBoard($boardA);
+        $authorA = (new User())->setEmail(uniqid('a') . '@test.com')->setPassword('pass')->setFullName('AuthorA');
+        $closedA = (new Card())->setTitle('ClosedA')->setPosition(1000)->setAuthor($authorA)->setColumn($columnA);
+        $closedA->setClosedAt(new \DateTimeImmutable());
+
+        $projectB = (new Project())->setName('B')->setColor('#222222');
+        $boardB = (new Board())->setName('BB')->setProject($projectB);
+        $columnB = (new Column())->setName('CB')->setPosition(1000)->setBoard($boardB);
+        $authorB = (new User())->setEmail(uniqid('b') . '@test.com')->setPassword('pass')->setFullName('AuthorB');
+        $closedB = (new Card())->setTitle('ClosedB')->setPosition(1000)->setAuthor($authorB)->setColumn($columnB);
+        $closedB->setClosedAt(new \DateTimeImmutable());
+
+        $this->em->persist($user);
+        $this->em->persist($projectA);
+        $this->em->persist($boardA);
+        $this->em->persist($columnA);
+        $this->em->persist($authorA);
+        $this->em->persist($closedA);
+        $this->em->persist($projectB);
+        $this->em->persist($boardB);
+        $this->em->persist($columnB);
+        $this->em->persist($authorB);
+        $this->em->persist($closedB);
+        $this->em->flush();
+
+        $results = $this->repository->findClosedCards($user, false);
+
+        $titles = array_map(fn (Card $c) => $c->getTitle(), $results);
+        self::assertContains('ClosedA', $titles);
+        self::assertNotContains('ClosedB', $titles);
+    }
+
+    public function testFindClosedCardsReturnsAllCardsWhenSeeAll(): void
+    {
+        $user = (new User())->setEmail(uniqid('u') . '@test.com')->setPassword('pass')->setFullName('U');
+
+        $projectA = (new Project())->setName('A')->setColor('#111111');
+        $boardA = (new Board())->setName('BA')->setProject($projectA);
+        $columnA = (new Column())->setName('CA')->setPosition(1000)->setBoard($boardA);
+        $authorA = (new User())->setEmail(uniqid('a') . '@test.com')->setPassword('pass')->setFullName('AuthorA');
+        $closedA = (new Card())->setTitle('ClosedA2')->setPosition(1000)->setAuthor($authorA)->setColumn($columnA);
+        $closedA->setClosedAt(new \DateTimeImmutable());
+
+        $projectB = (new Project())->setName('B')->setColor('#222222');
+        $boardB = (new Board())->setName('BB')->setProject($projectB);
+        $columnB = (new Column())->setName('CB')->setPosition(1000)->setBoard($boardB);
+        $authorB = (new User())->setEmail(uniqid('b') . '@test.com')->setPassword('pass')->setFullName('AuthorB');
+        $closedB = (new Card())->setTitle('ClosedB2')->setPosition(1000)->setAuthor($authorB)->setColumn($columnB);
+        $closedB->setClosedAt(new \DateTimeImmutable());
+
+        $this->em->persist($user);
+        $this->em->persist($projectA);
+        $this->em->persist($boardA);
+        $this->em->persist($columnA);
+        $this->em->persist($authorA);
+        $this->em->persist($closedA);
+        $this->em->persist($projectB);
+        $this->em->persist($boardB);
+        $this->em->persist($columnB);
+        $this->em->persist($authorB);
+        $this->em->persist($closedB);
+        $this->em->flush();
+
+        $results = $this->repository->findClosedCards($user, true);
+
+        $titles = array_map(fn (Card $c) => $c->getTitle(), $results);
+        self::assertContains('ClosedA2', $titles);
+        self::assertContains('ClosedB2', $titles);
+    }
+
     public function testFindArchivedCardsWithFilterEnabled(): void
     {
         [$column, $author] = $this->createColumnAndAuthor();

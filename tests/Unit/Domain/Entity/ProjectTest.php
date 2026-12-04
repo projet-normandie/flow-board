@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Domain\Entity;
 
 use App\Domain\Entity\Board;
 use App\Domain\Entity\Project;
+use App\Domain\Entity\User;
 use PHPUnit\Framework\TestCase;
 
 final class ProjectTest extends TestCase
@@ -71,6 +72,46 @@ final class ProjectTest extends TestCase
         $this->project->removeBoard($board);
 
         self::assertCount(0, $this->project->getBoards());
+    }
+
+    public function testUsersCollectionIsEmptyByDefault(): void
+    {
+        self::assertCount(0, $this->project->getUsers());
+    }
+
+    public function testAddUser(): void
+    {
+        $user = new User();
+        $user->setFullName('Jane Doe');
+
+        $this->project->addUser($user);
+
+        self::assertCount(1, $this->project->getUsers());
+        self::assertTrue($this->project->getUsers()->contains($user));
+        self::assertTrue($user->getProjects()->contains($this->project));
+    }
+
+    public function testAddUserIsIdempotent(): void
+    {
+        $user = new User();
+        $user->setFullName('Jane Doe');
+
+        $this->project->addUser($user);
+        $this->project->addUser($user);
+
+        self::assertCount(1, $this->project->getUsers());
+    }
+
+    public function testRemoveUser(): void
+    {
+        $user = new User();
+        $user->setFullName('Jane Doe');
+
+        $this->project->addUser($user);
+        $this->project->removeUser($user);
+
+        self::assertCount(0, $this->project->getUsers());
+        self::assertFalse($user->getProjects()->contains($this->project));
     }
 
     public function testToString(): void

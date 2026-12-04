@@ -6,6 +6,7 @@ namespace App\Presentation\Controller\Admin;
 
 use App\Domain\Entity\Project;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
+use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ColorField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
@@ -23,5 +24,6 @@ class ProjectCrudController extends AbstractCrudController
         yield IdField::new('id')->hideOnForm();
         yield TextField::new('name', 'common.name');
         yield ColorField::new('color', 'common.color');
+        yield AssociationField::new('users', 'project.users')->hideOnIndex();
     }
 }

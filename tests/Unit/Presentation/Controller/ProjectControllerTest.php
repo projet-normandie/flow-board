@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Presentation\Controller;
 
+use App\Application\Security\ProjectVoter;
 use App\Domain\Entity\Board;
 use App\Domain\Entity\Column;
 use App\Domain\Entity\Project;
@@ -21,6 +22,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Twig\Environment;
@@ -31,6 +33,7 @@ final class ProjectControllerTest extends TestCase
     private Stub&Environment $twig;
     private Stub&UrlGeneratorInterface $urlGenerator;
     private Stub&CsrfTokenManagerInterface $csrfTokenManager;
+    private Stub&AuthorizationCheckerInterface $authorizationChecker;
     private Container $container;
 
     protected function setUp(): void
@@ -39,6 +42,8 @@ final class ProjectControllerTest extends TestCase
         $this->urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $this->csrfTokenManager = $this->createStub(CsrfTokenManagerInterface::class);
         $this->csrfTokenManager->method('getToken')->willReturn(new CsrfToken('close', 'dummy-token-value'));
+        $this->authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $this->authorizationChecker->method('isGranted')->willReturn(true);
 
         $this->controller = new ProjectController();
 
@@ -46,10 +51,7 @@ final class ProjectControllerTest extends TestCase
         $this->container->set('twig', $this->twig);
         $this->container->set('router', $this->urlGenerator);
         $this->container->set('security.token_storage', $this->createStub(TokenStorageInterface::class));
-        $this->container->set(
-            'security.authorization_checker',
-            $this->createStub(AuthorizationCheckerInterface::class),
-        );
+        $this->container->set('security.authorization_checker', $this->authorizationChecker);
 
         $this->controller->setContainer($this->container);
     }
@@ -109,10 +111,7 @@ final class ProjectControllerTest extends TestCase
         $container = new Container();
         $container->set('twig', $twig);
         $container->set('security.token_storage', $this->createStub(TokenStorageInterface::class));
-        $container->set(
-            'security.authorization_checker',
-            $this->createStub(AuthorizationCheckerInterface::class),
-        );
+        $container->set('security.authorization_checker', $this->authorizationChecker);
         $this->controller->setContainer($container);
 
         $this->controller->index($project, $boardRepository);
@@ -243,16 +242,49 @@ final class ProjectControllerTest extends TestCase
         $container = new Container();
         $container->set('twig', $twig);
         $container->set('security.token_storage', $this->createStub(TokenStorageInterface::class));
-        $container->set(
-            'security.authorization_checker',
-            $this->createStub(AuthorizationCheckerInterface::class),
-        );
+        $container->set('security.authorization_checker', $this->authorizationChecker);
         $this->controller->setContainer($container);
 
         $labelRepository = $this->createStub(LabelRepository::class);
         $labelRepository->method('findAll')->willReturn([]);
 
         $this->urlGenerator->method('generate')->willReturn('/some/url');
+
+        $this->controller->board(new Request(), $project, 5, $boardRepository, $cardRepository, $labelRepository, $this->urlGenerator, $this->csrfTokenManager);
+    }
+
+    public function testIndexDeniesAccessWhenNotGranted(): void
+    {
+        $project = new Project();
+        $this->setEntityId($project, 1);
+
+        $authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
+        $authorizationChecker->expects(self::once())->method('isGranted')->with(ProjectVoter::VIEW, $project)->willReturn(false);
+        $this->container->set('security.authorization_checker', $authorizationChecker);
+        $this->controller->setContainer($this->container);
+
+        $boardRepository = $this->createStub(BoardRepository::class);
+
+        $this->expectException(AccessDeniedException::class);
+
+        $this->controller->index($project, $boardRepository);
+    }
+
+    public function testBoardDeniesAccessWhenNotGranted(): void
+    {
+        $project = new Project();
+        $this->setEntityId($project, 1);
+
+        $authorizationChecker = $this->createMock(AuthorizationCheckerInterface::class);
+        $authorizationChecker->expects(self::once())->method('isGranted')->with(ProjectVoter::VIEW, $project)->willReturn(false);
+        $this->container->set('security.authorization_checker', $authorizationChecker);
+        $this->controller->setContainer($this->container);
+
+        $boardRepository = $this->createStub(BoardRepository::class);
+        $cardRepository = $this->createStub(CardRepository::class);
+        $labelRepository = $this->createStub(LabelRepository::class);
+
+        $this->expectException(AccessDeniedException::class);
 
         $this->controller->board(new Request(), $project, 5, $boardRepository, $cardRepository, $labelRepository, $this->urlGenerator, $this->csrfTokenManager);
     }

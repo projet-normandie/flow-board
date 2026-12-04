@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presentation\Controller;
 
 use App\Application\Security\CardVoter;
+use App\Application\Security\ProjectVoter;
 use App\Domain\Entity\Card;
 use App\Domain\Entity\Column;
 use App\Domain\Entity\User;
@@ -67,6 +68,8 @@ class CardController extends AbstractController
         EntityManagerInterface $entityManager,
         CardRepository $cardRepository,
     ): Response {
+        $this->denyAccessUnlessGranted(ProjectVoter::VIEW, $column->getBoard()->getProject());
+
         $card = new Card();
         $card->setColumn($column);
         $form = $this->createForm(CardFormType::class, $card, ['quick_mode' => true]);
@@ -101,6 +104,8 @@ class CardController extends AbstractController
     #[Route('/{id}/show', name: 'app_card_show', methods: ['GET'])]
     public function show(Card $card, ActivityService $activityService): Response
     {
+        $this->denyAccessUnlessGranted(CardVoter::VIEW, $card);
+
         return $this->render('@App/cards/_show_modal.html.twig', [
             'card' => $card,
             'timeline' => $activityService->getCardTimeline($card),
@@ -147,6 +152,8 @@ class CardController extends AbstractController
         Card $card,
         EntityManagerInterface $entityManager,
     ): Response {
+        $this->denyAccessUnlessGranted(CardVoter::DELETE, $card);
+
         $token = $request->request->getString('_token');
         /** @var Column $column */
         $column = $card->getColumn();
@@ -193,6 +200,12 @@ class CardController extends AbstractController
 
         if (!$column instanceof Column) {
             return new JsonResponse(['error' => 'Column not found'], Response::HTTP_NOT_FOUND);
+        }
+
+        /** @var Column $sourceColumn */
+        $sourceColumn = $card->getColumn();
+        if ($column->getBoard()->getProject()->getId() !== $sourceColumn->getBoard()->getProject()->getId()) {
+            return new JsonResponse(['error' => 'Column does not belong to the same project'], Response::HTTP_BAD_REQUEST);
         }
 
         $card->setColumn($column);

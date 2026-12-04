@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Controller;
 
+use App\Application\Security\CardVoter;
 use App\Application\Service\ActivityService;
 use App\Domain\Entity\Card;
 use App\Domain\Entity\Comment;
@@ -30,6 +31,8 @@ class CommentController extends AbstractController
         Card $card,
         EntityManagerInterface $entityManager,
     ): Response {
+        $this->denyAccessUnlessGranted(CardVoter::VIEW, $card);
+
         $content = trim($request->request->getString('content'));
 
         if ($content === '') {
@@ -57,6 +60,8 @@ class CommentController extends AbstractController
         EntityManagerInterface $entityManager,
     ): Response {
         $card = $comment->getCard();
+        $this->denyAccessUnlessGranted(CardVoter::VIEW, $card);
+
         $token = $request->request->getString('_token');
 
         if ($this->isCsrfTokenValid('delete_comment' . $comment->getId(), $token)) {
