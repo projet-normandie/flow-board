@@ -51,6 +51,12 @@ reset_password.email.intro: Une demande de réinitialisation de mot de passe a �
 reset_password.email.cta: Réinitialiser mon mot de passe
 reset_password.email.ignore: Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet email.
 
+# User invitation
+user_invitation.email.subject: Votre compte FlowBoard a été créé
+user_invitation.email.greeting: "Bonjour %name%,"
+user_invitation.email.intro: Un compte FlowBoard vient d'être créé pour vous. Cliquez sur le lien ci-dessous pour choisir votre mot de passe.
+user_invitation.email.cta: Choisir mon mot de passe
+
 # Dashboard
 dashboard.title: Tableau de bord
 dashboard.welcome: "Bienvenue, %name%."

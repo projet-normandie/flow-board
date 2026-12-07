@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+    <body>
+        <p>{{ 'user_invitation.email.greeting'|trans({ '%name%': user.fullName }) }}</p>
+
+        <p>{{ 'user_invitation.email.intro'|trans }}</p>
+
+        <p>
+            <a href="{{ url('app_reset_password', { token: resetToken.token }) }}">
+                {{ 'user_invitation.email.cta'|trans }}
+            </a>
+        </p>
+
+        <p>
+            {{ resetToken.expirationMessageKey|trans(resetToken.expirationMessageData, 'ResetPasswordBundle') }}
+        </p>
+    </body>
+</html>

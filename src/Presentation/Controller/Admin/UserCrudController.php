@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Presentation\Controller\Admin;
 
+use App\Application\Service\UserInvitationService;
 use App\Domain\Entity\Enum\JobTitle;
 use App\Domain\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
@@ -20,6 +22,11 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 /** @extends AbstractCrudController<User> */
 class UserCrudController extends AbstractCrudController
 {
+    public function __construct(
+        private readonly UserInvitationService $userInvitationService,
+    ) {
+    }
+
     public static function getEntityFqcn(): string
     {
         return User::class;
@@ -46,5 +53,14 @@ class UserCrudController extends AbstractCrudController
         yield AssociationField::new('projects', 'user.projects')
             ->hideOnIndex()
             ->setFormTypeOption('by_reference', false);
+    }
+
+    /**
+     * New users get no password from the admin: they are invited by email to
+     * choose their own (see UserInvitationService).
+     */
+    public function persistEntity(EntityManagerInterface $entityManager, object $entityInstance): void
+    {
+        $this->userInvitationService->inviteNewUser($entityInstance);
     }
 }

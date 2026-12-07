@@ -51,6 +51,12 @@ reset_password.email.intro: Someone requested a password reset for your FlowBoar
 reset_password.email.cta: Reset my password
 reset_password.email.ignore: If you didn't request this, you can safely ignore this email.
 
+# User invitation
+user_invitation.email.subject: Your FlowBoard account has been created
+user_invitation.email.greeting: "Hello %name%,"
+user_invitation.email.intro: A FlowBoard account has just been created for you. Click the link below to choose your password.
+user_invitation.email.cta: Choose my password
+
 # Dashboard
 dashboard.title: Dashboard
 dashboard.welcome: "Welcome, %name%."
