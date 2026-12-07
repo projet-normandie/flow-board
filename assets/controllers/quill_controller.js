@@ -44,7 +44,7 @@ export default class extends Controller {
                 [{ 'header': [1, 2, 3, false] }],
                 ['bold', 'italic', 'underline', 'strike'],
                 [{ 'color': [] }, { 'background': [] }],
-                [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+                [{ 'list': 'ordered' }, { 'list': 'bullet' }, { 'list': 'check' }],
                 [{ 'indent': '-1' }, { 'indent': '+1' }],
                 [{ 'align': [] }],
                 ['blockquote', 'code-block'],
@@ -56,7 +56,7 @@ export default class extends Controller {
         // Minimal toolbar (default)
         return [
             ['bold', 'italic', 'underline'],
-            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+            [{ 'list': 'ordered' }, { 'list': 'bullet' }, { 'list': 'check' }],
             ['link'],
             ['clean'],
         ];
