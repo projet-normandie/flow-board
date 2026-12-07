@@ -47,7 +47,10 @@ class CardFormType extends AbstractType
             ->add('description', TextareaType::class, [
                 'label' => 'card.description',
                 'required' => false,
+                'sanitize_html' => true,
+                'sanitizer' => 'app.card_description',
                 'attr' => [
+                    'placeholder' => 'card.description_placeholder',
                     'data-controller' => 'quill',
                     'data-quill-toolbar-value' => 'full',
                 ],

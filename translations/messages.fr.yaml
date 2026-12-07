@@ -116,6 +116,7 @@ common.deleted_at: Supprimé le
 card.title: Cartes
 card.title_field: Titre
 card.description: Description
+card.description_placeholder: "Décrivez la tâche… Astuce : tapez [ ] puis espace pour une case à cocher, - pour une liste à puces, 1. pour une liste numérotée"
 card.column: Colonne
 card.project: Projet
 card.priority: Priorité

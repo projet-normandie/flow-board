@@ -15,6 +15,7 @@ export default class extends Controller {
 
         this.quill = new Quill(editorDiv, {
             theme: 'snow',
+            placeholder: this.element.getAttribute('placeholder') || '',
             modules: {
                 toolbar: this.getToolbarConfig(),
             },

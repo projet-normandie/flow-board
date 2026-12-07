@@ -16,10 +16,18 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\DateField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextEditorField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
 /** @extends AbstractCrudController<Card> */
 class CardCrudController extends AbstractCrudController
 {
+    public function __construct(
+        #[Target('app.card_description')]
+        private readonly HtmlSanitizerInterface $descriptionSanitizer,
+    ) {
+    }
+
     public static function getEntityFqcn(): string
     {
         return Card::class;
@@ -34,7 +42,12 @@ class CardCrudController extends AbstractCrudController
     {
         yield IdField::new('id')->hideOnForm();
         yield TextField::new('title', 'card.title_field');
-        yield TextEditorField::new('description', 'card.description')->hideOnIndex();
+        yield TextEditorField::new('description', 'card.description')
+            ->hideOnIndex()
+            ->formatValue(fn (?string $value): ?string => $value !== null
+                ? $this->descriptionSanitizer->sanitize($value)
+                : null)
+            ->setFormTypeOptions(['sanitize_html' => true, 'sanitizer' => 'app.card_description']);
         yield ChoiceField::new('priority', 'card.priority')
             ->setChoices(CardPriority::cases())
             ->allowMultipleChoices(false)

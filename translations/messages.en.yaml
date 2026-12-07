@@ -116,6 +116,7 @@ common.deleted_at: Deleted at
 card.title: Cards
 card.title_field: Title
 card.description: Description
+card.description_placeholder: "Describe the task… Tip: type [ ] then space for a checkbox, - for a bullet list, 1. for a numbered list"
 card.column: Column
 card.project: Project
 card.priority: Priority

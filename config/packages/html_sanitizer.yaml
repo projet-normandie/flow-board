@@ -1,0 +1,24 @@
+framework:
+    html_sanitizer:
+        sanitizers:
+            # Rich-text produced by Quill 2 (front) and Trix (EasyAdmin) for card descriptions
+            app.card_description:
+                allow_safe_elements: true
+                allow_attributes:
+                    # Quill lists: bullet / ordered / checked / unchecked
+                    data-list: ['li']
+                    # Quill checklist UI marker (rendered by quill.snow.css)
+                    contenteditable: ['span']
+                    # Quill code blocks
+                    data-language: ['div']
+                    # Quill indent / align / code-block classes (ql-*)
+                    class: '*'
+                    # Quill text color / background
+                    style: ['span']
+                    target: ['a']
+                    rel: ['a']
+                allowed_link_schemes: ['http', 'https', 'mailto']
+                allow_relative_links: false
+                force_attributes:
+                    a:
+                        rel: noopener noreferrer

@@ -98,7 +98,7 @@
                         <small class="text-muted"><i class="bi bi-check2-square me-1"></i>{{ progress.checked }}/{{ progress.total }}</small>
                     </div>
                 {% endif %}
-                <div class="card-description ql-editor">{{ card.description|raw }}</div>
+                <div class="card-description ql-editor">{{ card.description|sanitize_html('app.card_description') }}</div>
             {% else %}
                 <p class="text-muted fst-italic">{{ 'card.show.no_description'|trans }}</p>
             {% endif %}
