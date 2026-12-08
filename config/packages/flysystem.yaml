@@ -1,0 +1,21 @@
+# Read the documentation at https://github.com/thephpleague/flysystem-bundle/blob/master/docs/1-getting-started.md
+flysystem:
+    storages:
+        # Files attached to cards, stored outside the web root (served by CardAttachmentController)
+        card_file.storage:
+            adapter: 'local'
+            options:
+                directory: '%kernel.project_dir%/../picture'
+                permissions:
+                    file:
+                        public: 0o644
+                        private: 0o644
+                    dir:
+                        public: 0o755
+                        private: 0o755
+
+when@test:
+    flysystem:
+        storages:
+            card_file.storage:
+                adapter: 'memory'
