@@ -155,6 +155,20 @@ comment.submit: Submit
 comment.delete: Delete
 comment.confirm_delete: Delete this comment?
 
+# Attachments
+attachment.title: Files
+attachment.upload: Attach
+attachment.hint: "Images, PDF, Office documents, text, zip — 2 MB max"
+attachment.empty: No files.
+attachment.delete: Delete
+attachment.confirm_delete: Delete this file?
+attachment.timeline_added: "attached %name%"
+attachment.unit_kb: KB
+attachment.unit_mb: MB
+attachment.error.too_large: File too large (2 MB max).
+attachment.error.invalid_type: File type not allowed.
+attachment.error.upload_failed: File upload failed.
+
 # Board
 board.title: Boards
 board.project: Project

@@ -80,6 +80,7 @@ db-test: ## Create test database with fixtures
 	$(CONSOLE_BIN) doctrine:database:create --env=test
 	$(CONSOLE_BIN) doctrine:database:create --env=test --connection=audit
 	$(CONSOLE_BIN) doctrine:schema:update --force --env=test
+	$(CONSOLE_BIN) audit:schema:update --force --env=test
 	@echo "$(YELLOW)Loading fixtures...$(RESET)"
 	$(CONSOLE_BIN) doctrine:fixtures:load --env=test --no-interaction
 	@echo "$(GREEN)Test database ready with fixtures loaded!$(RESET)"

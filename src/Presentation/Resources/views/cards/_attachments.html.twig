@@ -1,0 +1,65 @@
+{# Files attached to a card — included in cards/_show_modal.html.twig #}
+{% macro file_icon(mimeType) %}
+    {%- if mimeType == 'application/pdf' -%}bi-file-earmark-pdf
+    {%- elseif 'word' in mimeType or 'opendocument.text' in mimeType or mimeType == 'application/msword' -%}bi-file-earmark-word
+    {%- elseif 'sheet' in mimeType or 'excel' in mimeType or mimeType == 'text/csv' -%}bi-file-earmark-spreadsheet
+    {%- elseif 'presentation' in mimeType or 'powerpoint' in mimeType -%}bi-file-earmark-slides
+    {%- elseif mimeType == 'application/zip' -%}bi-file-earmark-zip
+    {%- elseif mimeType starts with 'text/' -%}bi-file-earmark-text
+    {%- else -%}bi-file-earmark
+    {%- endif -%}
+{% endmacro %}
+
+<div class="mb-4 card-attachments">
+    <h6 class="text-muted mb-2">
+        <i class="bi bi-paperclip me-1"></i>{{ 'attachment.title'|trans }}
+        {% if card.attachments|length > 0 %}<span class="badge bg-light text-muted ms-1">{{ card.attachments|length }}</span>{% endif %}
+    </h6>
+
+    {% if attachmentError is defined and attachmentError %}
+        <div class="alert alert-danger py-1 px-2 small mb-2">{{ attachmentError|trans }}</div>
+    {% endif %}
+
+    {% if card.attachments|length > 0 %}
+        <ul class="list-unstyled mb-2">
+            {% for attachment in card.attachments %}
+                {% set url = path('app_attachment_download', { id: attachment.id }) %}
+                <li class="card-attachment d-flex align-items-center gap-2 py-1">
+                    {% if attachment.image %}
+                        <a href="{{ url }}" target="_blank" rel="noopener" class="flex-shrink-0">
+                            <img src="{{ url }}" alt="{{ attachment.originalName }}" class="card-attachment-thumb" loading="lazy">
+                        </a>
+                    {% else %}
+                        <i class="bi {{ _self.file_icon(attachment.mimeType)|trim }} card-attachment-icon flex-shrink-0"></i>
+                    {% endif %}
+                    <div class="flex-grow-1 min-width-0">
+                        <a href="{{ url }}" {% if attachment.image %}target="_blank" rel="noopener"{% endif %} class="d-block text-truncate small fw-semibold" title="{{ attachment.originalName }}">{{ attachment.originalName }}</a>
+                        <small class="text-muted">
+                            {% if attachment.size >= 1048576 %}{{ (attachment.size / 1048576)|round(1) }} {{ 'attachment.unit_mb'|trans }}{% else %}{{ max(1, (attachment.size / 1024)|round) }} {{ 'attachment.unit_kb'|trans }}{% endif %}
+                            · {{ attachment.author.fullName }} · {{ attachment.createdAt|date('d/m/Y H:i') }}
+                        </small>
+                    </div>
+                    {% if attachment.author.id == app.user.id or is_granted('ROLE_ADMIN') %}
+                        <form data-ajax-form data-confirm="{{ 'attachment.confirm_delete'|trans }}" action="{{ path('app_attachment_delete', { id: attachment.id }) }}" method="POST" class="flex-shrink-0">
+                            <input type="hidden" name="_token" value="{{ csrf_token('delete_attachment' ~ attachment.id) }}">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0" title="{{ 'attachment.delete'|trans }}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="text-muted fst-italic small mb-2">{{ 'attachment.empty'|trans }}</p>
+    {% endif %}
+
+    <form data-ajax-form action="{{ path('app_attachment_upload', { id: card.id }) }}" method="POST" enctype="multipart/form-data" class="d-flex flex-wrap align-items-center gap-2">
+        <input type="file" name="file" class="form-control form-control-sm w-auto flex-grow-1" required
+               accept="{{ constant('App\\Domain\\Entity\\CardAttachment::ALLOWED_TYPES')|keys|join(',') }}">
+        <button type="submit" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-upload me-1"></i>{{ 'attachment.upload'|trans }}
+        </button>
+        <small class="text-muted w-100">{{ 'attachment.hint'|trans }}</small>
+    </form>
+</div>
