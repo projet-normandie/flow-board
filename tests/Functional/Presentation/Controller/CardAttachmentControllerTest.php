@@ -64,6 +64,7 @@ final class CardAttachmentControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.card-attachments', 'notes.txt');
+        self::assertSelectorTextContains('.card-show-right-timeline', 'attached notes.txt');
         $attachments = $this->attachmentsOfCard();
         self::assertCount(1, $attachments);
         self::assertSame('notes.txt', $attachments[0]->getOriginalName());

@@ -8,6 +8,7 @@ use App\Application\DTO\ActivityItem;
 use App\Application\DTO\ActivityType;
 use App\Domain\Entity\Card;
 use App\Domain\Entity\User;
+use App\Infrastructure\Doctrine\Repository\CardAttachmentRepository;
 use App\Infrastructure\Doctrine\Repository\CardRepository;
 use App\Infrastructure\Doctrine\Repository\ColumnRepository;
 use App\Infrastructure\Doctrine\Repository\CommentRepository;
@@ -25,6 +26,7 @@ class ActivityService
         private readonly LabelRepository $labelRepository,
         private readonly UserRepository $userRepository,
         private readonly CardRepository $cardRepository,
+        private readonly CardAttachmentRepository $attachmentRepository,
     ) {
     }
 
@@ -61,6 +63,18 @@ class ActivityService
                 commentId: $comment->getId(),
                 commentContent: $comment->getContent(),
                 commentAuthorId: $comment->getAuthor()->getId(),
+            );
+        }
+
+        foreach ($this->attachmentRepository->findByCard($card) as $attachment) {
+            $items[] = new ActivityItem(
+                activityType: ActivityType::Attachment,
+                occurredAt: $attachment->getCreatedAt(),
+                username: $attachment->getAuthor()->getFullName(),
+                userEmail: $attachment->getAuthor()->getEmail(),
+                translationKey: 'attachment.timeline_added',
+                translationParams: ['%name%' => $attachment->getOriginalName()],
+                iconClass: 'bi-paperclip',
             );
         }
 

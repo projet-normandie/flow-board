@@ -8,4 +8,5 @@ enum ActivityType: string
 {
     case Comment = 'comment';
     case Audit = 'audit';
+    case Attachment = 'attachment';
 }

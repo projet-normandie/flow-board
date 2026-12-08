@@ -483,6 +483,26 @@ body {
     min-width: 0;
 }
 
+// Card show — attached files
+.card-attachment + .card-attachment {
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.card-attachment-thumb {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: var(--bs-border-radius-sm);
+    border: 1px solid var(--bs-border-color);
+}
+
+.card-attachment-icon {
+    width: 48px;
+    text-align: center;
+    font-size: 1.75rem;
+    color: var(--bs-secondary-color);
+}
+
 // Card show — right fixed panel (comments)
 .card-show-right {
     width: 420px;
