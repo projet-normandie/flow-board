@@ -11,6 +11,7 @@ use App\Application\Service\CardAttachmentManager;
 use App\Domain\Entity\Card;
 use App\Domain\Entity\CardAttachment;
 use App\Domain\Entity\User;
+use Doctrine\ORM\EntityNotFoundException;
 use League\Flysystem\FilesystemException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -38,6 +39,10 @@ class CardAttachmentController extends AbstractController
     {
         $this->denyAccessUnlessGranted(CardVoter::VIEW, $card);
 
+        if (!$this->isCsrfTokenValid('upload_attachment' . $card->getId(), $request->request->getString('_token'))) {
+            return $this->renderShowModal($card, InvalidAttachmentException::UPLOAD_FAILED);
+        }
+
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return $this->renderShowModal($card, InvalidAttachmentException::UPLOAD_FAILED);
@@ -58,7 +63,7 @@ class CardAttachmentController extends AbstractController
     #[Route('/attachments/{id}/download', name: 'app_attachment_download', methods: ['GET'])]
     public function download(CardAttachment $attachment): StreamedResponse
     {
-        $this->denyAccessUnlessGranted(CardVoter::VIEW, $attachment->getCard());
+        $this->denyAccessUnlessGranted(CardVoter::VIEW, $this->activeCard($attachment));
 
         try {
             $stream = $this->attachmentManager->readStream($attachment);
@@ -86,7 +91,7 @@ class CardAttachmentController extends AbstractController
     #[Route('/attachments/{id}/delete', name: 'app_attachment_delete', methods: ['POST'])]
     public function delete(Request $request, CardAttachment $attachment): Response
     {
-        $card = $attachment->getCard();
+        $card = $this->activeCard($attachment);
         $this->denyAccessUnlessGranted(CardVoter::VIEW, $card);
 
         $token = $request->request->getString('_token');
@@ -101,6 +106,24 @@ class CardAttachmentController extends AbstractController
         }
 
         return $this->renderShowModal($card);
+    }
+
+    /**
+     * The attachment's card, or a 404 when it has been soft-deleted (the
+     * softdeleteable filter then makes the card proxy unloadable).
+     */
+    private function activeCard(CardAttachment $attachment): Card
+    {
+        try {
+            $card = $attachment->getCard();
+            if ($card->getDeletedAt() !== null) {
+                throw $this->createNotFoundException('Card not found.');
+            }
+        } catch (EntityNotFoundException $e) {
+            throw $this->createNotFoundException('Card not found.', $e);
+        }
+
+        return $card;
     }
 
     private function renderShowModal(Card $card, ?string $attachmentError = null): Response

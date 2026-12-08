@@ -83,6 +83,40 @@ final class CardAttachmentControllerTest extends WebTestCase
         self::assertCount(0, $this->attachmentsOfCard());
     }
 
+    public function testUploadWithInvalidCsrfCreatesNothing(): void
+    {
+        $this->client->loginUser($this->member);
+        $this->client->request('GET', '/cards/' . $this->card->getId() . '/show');
+
+        $this->upload($this->uploadedFile("hello\n", 'notes.txt'), 'bad');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $this->attachmentsOfCard());
+    }
+
+    public function testUploadFormCarriesCsrfToken(): void
+    {
+        $this->client->loginUser($this->member);
+
+        $crawler = $this->client->request('GET', '/cards/' . $this->card->getId() . '/show');
+
+        self::assertCount(1, $crawler->filter('form[action$="/attachments"] input[name="_token"]'));
+    }
+
+    public function testDownloadOfSoftDeletedCardReturns404(): void
+    {
+        $attachment = $this->storedAttachment('%PDF-1.4 fake', 'spec.pdf', 'application/pdf');
+        $id = $attachment->getId();
+        $this->card->setDeletedAt(new \DateTimeImmutable());
+        $this->em->flush();
+        $this->em->clear();
+        $this->client->loginUser($this->member);
+
+        $this->client->request('GET', '/attachments/' . $id . '/download');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testNonMemberGets403OnUploadDownloadDelete(): void
     {
         $attachment = $this->storedAttachment("hello\n", 'a.txt', 'text/plain');
@@ -207,9 +241,15 @@ final class CardAttachmentControllerTest extends WebTestCase
         self::assertCount(1, $this->attachmentsOfCard());
     }
 
-    private function upload(UploadedFile $file): void
+    private function upload(UploadedFile $file, ?string $token = null): void
     {
-        $this->client->request('POST', '/cards/' . $this->card->getId() . '/attachments', [], ['file' => $file]);
+        if ($token === null) {
+            // Any request first, so the browser has a session to hold the token.
+            $this->client->request('GET', '/cards/' . $this->card->getId() . '/show');
+        }
+        $this->client->request('POST', '/cards/' . $this->card->getId() . '/attachments', [
+            '_token' => $token ?? $this->csrfTokenInCurrentSession('upload_attachment' . $this->card->getId()),
+        ], ['file' => $file]);
     }
 
     private function delete(CardAttachment $attachment): void

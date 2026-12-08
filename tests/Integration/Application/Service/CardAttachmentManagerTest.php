@@ -154,6 +154,41 @@ final class CardAttachmentManagerTest extends KernelTestCase
         self::assertFalse($this->storage->fileExists($path));
     }
 
+    public function testSoftDeletingCardKeepsAttachmentsAndFiles(): void
+    {
+        $attachment = $this->manager->upload($this->card, $this->uploadedFile("hello\n", 'a.txt'), $this->author);
+        $id = $attachment->getId();
+        $path = $attachment->getPath();
+
+        $this->em->remove($this->card);
+        $this->em->flush();
+
+        self::assertNotNull($this->card->getDeletedAt());
+        self::assertTrue($this->storage->fileExists($path));
+        $count = $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM card_attachment WHERE id = ?', [$id]);
+        self::assertEquals(1, $count);
+    }
+
+    public function testUploadRemovesStoredFileWhenFlushFails(): void
+    {
+        $unsavedCard = (new Card())->setTitle('Unsaved')->setPosition(1000);
+
+        try {
+            $this->manager->upload($unsavedCard, $this->uploadedFile("hello\n", 'a.txt'), $this->author);
+            self::fail('Exception expected');
+        } catch (\Throwable) {
+        }
+
+        self::assertSame([], $this->storage->listContents('cards', true)->toArray());
+    }
+
+    public function testUploadStripsControlCharactersFromName(): void
+    {
+        $attachment = $this->manager->upload($this->card, $this->uploadedFile("hello\n", "a\tb\x00c.txt"), $this->author);
+
+        self::assertSame('abc.txt', $attachment->getOriginalName());
+    }
+
     public function testReadStreamReturnsStoredContent(): void
     {
         $attachment = $this->manager->upload($this->card, $this->uploadedFile("hello\n", 'a.txt'), $this->author);

@@ -63,15 +63,26 @@ class CardAttachmentManager
         }
 
         $attachment = (new CardAttachment())
-            ->setOriginalName(mb_substr($file->getClientOriginalName(), 0, 255))
+            ->setOriginalName($this->sanitizeName($file->getClientOriginalName()))
             ->setPath($path)
             ->setMimeType($mimeType)
             ->setSize((int) $file->getSize())
             ->setAuthor($author);
         $card->addAttachment($attachment);
 
-        $this->entityManager->persist($attachment);
-        $this->entityManager->flush();
+        try {
+            $this->entityManager->persist($attachment);
+            $this->entityManager->flush();
+        } catch (\Throwable $e) {
+            // Don't leave an orphan file behind when the row cannot be saved.
+            $card->removeAttachment($attachment);
+            try {
+                $this->storage->delete($path);
+            } catch (FilesystemException) {
+            }
+
+            throw $e;
+        }
 
         return $attachment;
     }
@@ -115,6 +126,16 @@ class CardAttachmentManager
                 default => InvalidAttachmentException::UPLOAD_FAILED,
             });
         }
+    }
+
+    /**
+     * Control characters are stripped: they would break the Content-Disposition header.
+     */
+    private function sanitizeName(string $name): string
+    {
+        $name = (string) preg_replace('/[\x00-\x1F\x7F]/u', '', $name);
+
+        return mb_substr(trim($name) !== '' ? $name : 'file', 0, 255);
     }
 
     /**

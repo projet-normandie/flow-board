@@ -64,7 +64,10 @@ class Card
     private Collection $comments;
 
     /** @var Collection<int, CardAttachment> */
-    #[ORM\OneToMany(targetEntity: CardAttachment::class, mappedBy: 'card', orphanRemoval: true)]
+    // No orphanRemoval/cascade remove: it would also delete attachments when the
+    // card is only soft-deleted. Hard deletes rely on the FK ON DELETE CASCADE,
+    // files are cleaned up by CardAttachmentFileRemovalListener.
+    #[ORM\OneToMany(targetEntity: CardAttachment::class, mappedBy: 'card')]
     #[ORM\OrderBy(['createdAt' => 'DESC'])]
     private Collection $attachments;
 

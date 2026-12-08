@@ -55,6 +55,7 @@
     {% endif %}
 
     <form data-ajax-form action="{{ path('app_attachment_upload', { id: card.id }) }}" method="POST" enctype="multipart/form-data" class="d-flex flex-wrap align-items-center gap-2">
+        <input type="hidden" name="_token" value="{{ csrf_token('upload_attachment' ~ card.id) }}">
         <input type="file" name="file" class="form-control form-control-sm w-auto flex-grow-1" required
                accept="{{ constant('App\\Domain\\Entity\\CardAttachment::ALLOWED_TYPES')|keys|join(',') }}">
         <button type="submit" class="btn btn-sm btn-outline-primary">
