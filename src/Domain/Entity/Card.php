@@ -63,6 +63,11 @@ class Card
     #[ORM\OneToMany(targetEntity: Comment::class, mappedBy: 'card', orphanRemoval: true)]
     private Collection $comments;
 
+    /** @var Collection<int, CardAttachment> */
+    #[ORM\OneToMany(targetEntity: CardAttachment::class, mappedBy: 'card', orphanRemoval: true)]
+    #[ORM\OrderBy(['createdAt' => 'DESC'])]
+    private Collection $attachments;
+
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $reportedBy = null;
 
@@ -77,6 +82,7 @@ class Card
         $this->labels = new ArrayCollection();
         $this->assignees = new ArrayCollection();
         $this->comments = new ArrayCollection();
+        $this->attachments = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -222,6 +228,31 @@ class Card
     public function getComments(): Collection
     {
         return $this->comments;
+    }
+
+    /**
+     * @return Collection<int, CardAttachment>
+     */
+    public function getAttachments(): Collection
+    {
+        return $this->attachments;
+    }
+
+    public function addAttachment(CardAttachment $attachment): static
+    {
+        if (!$this->attachments->contains($attachment)) {
+            $this->attachments->add($attachment);
+            $attachment->setCard($this);
+        }
+
+        return $this;
+    }
+
+    public function removeAttachment(CardAttachment $attachment): static
+    {
+        $this->attachments->removeElement($attachment);
+
+        return $this;
     }
 
     public function getReportedBy(): ?string
