@@ -64,3 +64,14 @@ make worker                 # Consume the async transport (emails, notifications
 - Column positions use spacing of 1000 for drag-and-drop reordering
 - Soft delete via Gedmo on Card entity (planned)
 - Security roles: ROLE_USER (view), ROLE_ADMIN (CRUD), ROLE_SUPER_ADMIN (user management)
+
+## Workflow feature
+
+Rules read by the global `/start-feature` and `/continue-feature` skills (local tracking file `.claude/feature-status/<name>.md`, never committed).
+
+- **Git**: `git add`, `git commit` and `git push` are allowed without asking.
+- **Schema**: one Doctrine migration per feature; never create a second one, always modify the latest.
+  - Before any schema action: `php bin/console doctrine:migrations:status`.
+  - New feature: a freshly created migration has not been run yet; record its VERSION in the tracking file.
+  - When the migration has already been run locally and the schema must change: update the entity, `php bin/console doctrine:migrations:execute --down VERSION`, modify the migration (or regenerate it with `doctrine:migrations:diff`), then `php bin/console doctrine:migrations:execute --up VERSION`.
+- **Quality**: `make qa` (phpcs + PHPStan) at the end of the session; fix every error before finishing.
