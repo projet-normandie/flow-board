@@ -20,8 +20,29 @@ class LocaleController extends AbstractController
             $request->getSession()->set('_locale', $locale);
         }
 
-        $referer = $request->headers->get('referer');
+        return $this->redirect($this->sameSiteReferer($request) ?? '/');
+    }
 
-        return $this->redirect($referer ?? '/');
+    /**
+     * The Referer, only when it points back to this site: a relative path, or an
+     * absolute http(s) URL on the current host.
+     */
+    private function sameSiteReferer(Request $request): ?string
+    {
+        $referer = $request->headers->get('referer');
+        if ($referer === null || $referer === '') {
+            return null;
+        }
+
+        if (str_starts_with($referer, '/') && !str_starts_with($referer, '//') && !str_starts_with($referer, '/\\')) {
+            return $referer;
+        }
+
+        $parts = parse_url($referer);
+        $isSameHost = \is_array($parts)
+            && \in_array($parts['scheme'] ?? '', ['http', 'https'], true)
+            && ($parts['host'] ?? null) === $request->getHost();
+
+        return $isSameHost ? $referer : null;
     }
 }

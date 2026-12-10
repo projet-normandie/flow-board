@@ -15,11 +15,13 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 final class BoardControllerTest extends TestCase
 {
     private BoardController $controller;
     private Stub&UrlGeneratorInterface $urlGenerator;
+    private Container $container;
 
     protected function setUp(): void
     {
@@ -30,10 +32,10 @@ final class BoardControllerTest extends TestCase
         $container = new Container();
         $container->set('router', $this->urlGenerator);
         $container->set('security.token_storage', $this->createStub(TokenStorageInterface::class));
-        $container->set(
-            'security.authorization_checker',
-            $this->createStub(AuthorizationCheckerInterface::class),
-        );
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturn(true);
+        $container->set('security.authorization_checker', $authorizationChecker);
+        $this->container = $container;
 
         $this->controller->setContainer($container);
     }
@@ -53,6 +55,21 @@ final class BoardControllerTest extends TestCase
 
         self::assertInstanceOf(RedirectResponse::class, $response);
         self::assertSame('/project/1/board/5', $response->getTargetUrl());
+    }
+
+    public function testIndexDeniesNonMembers(): void
+    {
+        $project = new Project();
+        $board = new Board();
+        $board->setProject($project);
+
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturn(false);
+        $this->container->set('security.authorization_checker', $authorizationChecker);
+
+        $this->expectException(AccessDeniedException::class);
+
+        $this->controller->index($board);
     }
 
     public function testIndexReturnsMovedPermanently(): void
@@ -89,10 +106,10 @@ final class BoardControllerTest extends TestCase
         $container = new Container();
         $container->set('router', $urlGenerator);
         $container->set('security.token_storage', $this->createStub(TokenStorageInterface::class));
-        $container->set(
-            'security.authorization_checker',
-            $this->createStub(AuthorizationCheckerInterface::class),
-        );
+        $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
+        $authorizationChecker->method('isGranted')->willReturn(true);
+        $container->set('security.authorization_checker', $authorizationChecker);
+        $this->container = $container;
         $this->controller->setContainer($container);
 
         $this->controller->index($board);

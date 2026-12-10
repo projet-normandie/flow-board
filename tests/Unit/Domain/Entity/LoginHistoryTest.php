@@ -29,6 +29,13 @@ final class LoginHistoryTest extends TestCase
         self::assertSame(AuthType::FORM_LOGIN, $history->getAuthType());
     }
 
+    public function testOverlongUserAgentIsTruncatedToTheColumnLength(): void
+    {
+        $history = new LoginHistory($this->user, '127.0.0.1', str_repeat('é', 600), AuthType::FORM_LOGIN);
+
+        self::assertSame(512, mb_strlen($history->getUserAgent()));
+    }
+
     public function testIdIsNullByDefault(): void
     {
         $history = new LoginHistory($this->user, '127.0.0.1', 'Mozilla/5.0', AuthType::FORM_LOGIN);

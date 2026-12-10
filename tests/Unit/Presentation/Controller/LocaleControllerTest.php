@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Presentation\Controller;
 
 use App\Presentation\Controller\LocaleController;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -66,6 +67,42 @@ final class LocaleControllerTest extends TestCase
 
         self::assertInstanceOf(RedirectResponse::class, $response);
         self::assertSame('/project/1/board/2', $response->getTargetUrl());
+    }
+
+    public function testSwitchLocaleKeepsAbsoluteRefererOfTheSameHost(): void
+    {
+        $request = Request::create('https://flowboard.test/locale/en');
+        $request->setSession(new Session(new MockArraySessionStorage()));
+        $request->headers->set('referer', 'https://flowboard.test/project/1');
+
+        $response = $this->controller->switchLocale('en', $request);
+
+        self::assertInstanceOf(RedirectResponse::class, $response);
+        self::assertSame('https://flowboard.test/project/1', $response->getTargetUrl());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function foreignReferers(): iterable
+    {
+        yield 'other host' => ['https://evil.test/phishing'];
+        yield 'protocol-relative' => ['//evil.test/phishing'];
+        yield 'look-alike host' => ['https://flowboard.test.evil.test/'];
+        yield 'javascript' => ['javascript:alert(1)'];
+    }
+
+    #[DataProvider('foreignReferers')]
+    public function testSwitchLocaleIgnoresForeignReferer(string $referer): void
+    {
+        $request = Request::create('https://flowboard.test/locale/en');
+        $request->setSession(new Session(new MockArraySessionStorage()));
+        $request->headers->set('referer', $referer);
+
+        $response = $this->controller->switchLocale('en', $request);
+
+        self::assertInstanceOf(RedirectResponse::class, $response);
+        self::assertSame('/', $response->getTargetUrl());
     }
 
     public function testSwitchLocaleRedirectsToHomeWhenNoReferer(): void

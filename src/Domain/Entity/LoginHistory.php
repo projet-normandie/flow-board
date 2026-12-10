@@ -24,7 +24,9 @@ class LoginHistory
     #[ORM\Column(length: 45)]
     private string $ipAddress;
 
-    #[ORM\Column(length: 512)]
+    private const int USER_AGENT_MAX_LENGTH = 512;
+
+    #[ORM\Column(length: self::USER_AGENT_MAX_LENGTH)]
     private string $userAgent;
 
     #[ORM\Column(type: 'string', enumType: AuthType::class)]
@@ -37,7 +39,8 @@ class LoginHistory
     {
         $this->user = $user;
         $this->ipAddress = $ipAddress;
-        $this->userAgent = $userAgent;
+        // The header is client-controlled: an overlong value must not break the login.
+        $this->userAgent = mb_substr($userAgent, 0, self::USER_AGENT_MAX_LENGTH);
         $this->authType = $authType;
         $this->createdAt = new \DateTimeImmutable();
     }
