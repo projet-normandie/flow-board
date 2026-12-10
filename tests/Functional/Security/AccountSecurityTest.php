@@ -280,6 +280,39 @@ final class AccountSecurityTest extends WebTestCase
         $this->client->submit($form);
     }
 
+    public function testRememberMeSessionMustReenterPasswordForAdmin(): void
+    {
+        $admin = $this->admin();
+        $crawler = $this->client->request('GET', '/login');
+        $form = $crawler->filter('form')->form([
+            '_username' => $admin->getEmail(),
+            '_password' => self::PASSWORD,
+            '_remember_me' => true,
+        ]);
+        $this->client->submit($form);
+        $rememberMe = $this->client->getCookieJar()->get('REMEMBERME');
+        self::assertNotNull($rememberMe, 'Remember-me cookie expected.');
+
+        // New browser session: only the remember-me cookie is left.
+        $this->client->getCookieJar()->clear();
+        $this->client->getCookieJar()->set($rememberMe);
+
+        $this->client->request('GET', '/profile');
+        self::assertResponseIsSuccessful();
+
+        $this->client->request('GET', '/admin/project');
+        self::assertResponseRedirects('/login');
+    }
+
+    public function testFullyAuthenticatedAdminReachesTheBackOffice(): void
+    {
+        $this->client->loginUser($this->admin());
+
+        $this->client->request('GET', '/admin/project');
+
+        self::assertResponseIsSuccessful();
+    }
+
     private function mainContent(string $html): string
     {
         $crawler = new Crawler($html);

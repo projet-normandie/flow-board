@@ -55,9 +55,10 @@ security:
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
         - { path: ^/reset-password, roles: PUBLIC_ACCESS }
-        - { path: ^/admin/user, roles: ROLE_SUPER_ADMIN }
-        - { path: ^/admin, roles: ROLE_ADMIN }
-        - { path: ^/audit, roles: [ ROLE_SUPER_ADMIN ] }
+        # Back-office and audit: a remember-me session must re-enter the password
+        - { path: ^/admin/user, allow_if: "is_granted('ROLE_SUPER_ADMIN') and is_fully_authenticated()" }
+        - { path: ^/admin, allow_if: "is_granted('ROLE_ADMIN') and is_fully_authenticated()" }
+        - { path: ^/audit, allow_if: "is_granted('ROLE_SUPER_ADMIN') and is_fully_authenticated()" }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:
