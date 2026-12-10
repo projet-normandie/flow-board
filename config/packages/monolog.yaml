@@ -1,6 +1,7 @@
 monolog:
     channels:
         - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
+        - login # Failed logins (LoginHistorySubscriber), kept outside fingers_crossed in prod
 
 when@dev:
     monolog:
@@ -37,8 +38,14 @@ when@prod:
                 action_level: error
                 handler: nested
                 excluded_http_codes: [404, 405]
-                channels: ["!deprecation"]
+                channels: ["!deprecation", "!login"]
                 buffer_size: 50 # How many messages should be saved? Prevent memory leaks
+            login:
+                type: stream
+                channels: [login]
+                path: php://stderr
+                level: info
+                formatter: monolog.formatter.json
             nested:
                 type: stream
                 path: php://stderr
