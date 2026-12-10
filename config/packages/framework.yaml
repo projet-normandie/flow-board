@@ -13,3 +13,9 @@ when@test:
         test: true
         session:
             storage_factory_id: session.storage.factory.mock_file
+
+when@prod:
+    framework:
+        # Reject requests whose Host header is not the production domain, so
+        # absolute URLs (reset and invitation links) can never point elsewhere.
+        trusted_hosts: ['^flow-board\.vgr-magicbart\.com$']
