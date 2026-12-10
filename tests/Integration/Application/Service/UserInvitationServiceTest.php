@@ -79,10 +79,13 @@ final class UserInvitationServiceTest extends KernelTestCase
 
         $this->service->inviteNewUser($user);
 
-        self::assertQueuedEmailCount(1);
+        // Sent right away, never queued: the queue would store the token in clear.
+        self::assertQueuedEmailCount(0);
+        self::assertEmailCount(1);
         $message = self::getMailerMessage();
         self::assertInstanceOf(Email::class, $message);
         self::assertEmailAddressContains($message, 'To', $email);
         self::assertEmailHtmlBodyContains($message, '/reset-password/reset/');
+        self::assertEmailHtmlBodyContains($message, 'New User');
     }
 }

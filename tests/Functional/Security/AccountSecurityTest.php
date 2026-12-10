@@ -93,6 +93,7 @@ final class AccountSecurityTest extends WebTestCase
 
         $this->requestReset($user->getEmail());
 
+        self::assertEmailCount(0);
         self::assertQueuedEmailCount(0);
         self::assertNull($this->reloaded($user)->getResetPasswordSelector());
     }
@@ -103,7 +104,9 @@ final class AccountSecurityTest extends WebTestCase
 
         $this->requestReset($user->getEmail());
 
-        self::assertQueuedEmailCount(1);
+        // Sent right away, never queued: the queue would store the token in clear.
+        self::assertQueuedEmailCount(0);
+        self::assertEmailCount(1);
     }
 
     public function testLoginIsThrottledAfterRepeatedFailures(): void

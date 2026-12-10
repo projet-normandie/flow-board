@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Controller;
 
+use App\Application\Service\TokenEmailSender;
 use App\Domain\Entity\User;
 use App\Infrastructure\Doctrine\Repository\UserRepository;
 use App\Presentation\Form\ForgotPasswordFormType;
@@ -14,7 +15,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -37,7 +37,7 @@ class ResetPasswordController extends AbstractController
     #[Route('', name: 'app_forgot_password_request')]
     public function request(
         Request $request,
-        MailerInterface $mailer,
+        TokenEmailSender $tokenEmailSender,
         UserRepository $userRepository,
         TranslatorInterface $translator,
         RateLimiterFactoryInterface $passwordResetRequestLimiter,
@@ -56,7 +56,7 @@ class ResetPasswordController extends AbstractController
             /** @var string $email */
             $email = $form->get('email')->getData();
 
-            return $this->processSendingPasswordResetEmail($email, $mailer, $userRepository, $translator);
+            return $this->processSendingPasswordResetEmail($email, $tokenEmailSender, $userRepository, $translator);
         }
 
         return $this->render('@App/reset_password/request.html.twig', [
@@ -128,7 +128,7 @@ class ResetPasswordController extends AbstractController
 
     private function processSendingPasswordResetEmail(
         string $emailFormData,
-        MailerInterface $mailer,
+        TokenEmailSender $tokenEmailSender,
         UserRepository $userRepository,
         TranslatorInterface $translator,
     ): RedirectResponse {
@@ -150,7 +150,7 @@ class ResetPasswordController extends AbstractController
                     'resetToken' => $resetToken,
                 ]);
 
-            $mailer->send($email);
+            $tokenEmailSender->send($email);
 
             $this->setTokenObjectInSession($resetToken);
         }

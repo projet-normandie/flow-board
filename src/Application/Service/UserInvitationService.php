@@ -7,7 +7,6 @@ namespace App\Application\Service;
 use App\Domain\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
-use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
@@ -26,7 +25,7 @@ final readonly class UserInvitationService
         private EntityManagerInterface $entityManager,
         private UserPasswordHasherInterface $passwordHasher,
         private ResetPasswordHelperInterface $resetPasswordHelper,
-        private MailerInterface $mailer,
+        private TokenEmailSender $tokenEmailSender,
         private TranslatorInterface $translator,
     ) {
     }
@@ -48,10 +47,10 @@ final readonly class UserInvitationService
             ->subject($this->translator->trans('user_invitation.email.subject'))
             ->htmlTemplate('@App/user_invitation/email.html.twig')
             ->context([
-                'user' => $user,
+                'fullName' => $user->getFullName(),
                 'resetToken' => $resetToken,
             ]);
 
-        $this->mailer->send($email);
+        $this->tokenEmailSender->send($email);
     }
 }
