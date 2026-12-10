@@ -6,13 +6,15 @@ flysystem:
             adapter: 'local'
             options:
                 directory: '%kernel.project_dir%/../picture'
+                # Owner only: PHP-FPM runs as the user that owns the files, so no
+                # other account on the server can read the attachments.
                 permissions:
                     file:
-                        public: 0o644
-                        private: 0o644
+                        public: 0o600
+                        private: 0o600
                     dir:
-                        public: 0o755
-                        private: 0o755
+                        public: 0o700
+                        private: 0o700
 
 when@test:
     flysystem:

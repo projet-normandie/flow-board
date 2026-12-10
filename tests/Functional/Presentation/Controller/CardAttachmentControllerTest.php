@@ -149,6 +149,38 @@ final class CardAttachmentControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('form[action$="/attachments"] input[name="_token"]'));
     }
 
+    public function testDownloadNameUsesTheValidatedExtension(): void
+    {
+        $attachment = CardAttachmentFactory::createOne([
+            'card' => $this->card,
+            'author' => $this->member,
+            'originalName' => 'Invoice.js',
+            'mimeType' => 'text/plain',
+            'path' => 'cards/' . $this->card->getId() . '/stored.txt',
+            'size' => 6,
+        ]);
+        $this->storage->write($attachment->getPath(), "alert\n");
+        $this->client->loginUser($this->member);
+
+        $this->client->request('GET', '/attachments/' . $attachment->getId() . '/download');
+
+        self::assertResponseIsSuccessful();
+        $disposition = (string) $this->client->getResponse()->headers->get('Content-Disposition');
+        self::assertStringContainsString('filename=Invoice.txt', $disposition);
+        self::assertStringNotContainsString('.js', $disposition);
+    }
+
+    public function testUploadStripsInvisibleFormatCharactersFromTheName(): void
+    {
+        $this->client->loginUser($this->member);
+
+        $this->upload($this->uploadedFile("hello\n", "Invoice\u{202E}fdp.txt"));
+
+        $attachments = $this->attachmentsOfCard();
+        self::assertCount(1, $attachments);
+        self::assertSame('Invoicefdp.txt', $attachments[0]->getOriginalName());
+    }
+
     public function testDownloadOfSoftDeletedCardReturns404(): void
     {
         $attachment = $this->storedAttachment('%PDF-1.4 fake', 'spec.pdf', 'application/pdf');

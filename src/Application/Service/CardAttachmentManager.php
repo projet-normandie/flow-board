@@ -151,12 +151,9 @@ class CardAttachmentManager
         }
     }
 
-    /**
-     * Control characters are stripped: they would break the Content-Disposition header.
-     */
     private function sanitizeName(string $name): string
     {
-        $name = (string) preg_replace('/[\x00-\x1F\x7F]/u', '', $name);
+        $name = CardAttachment::stripUnsafeCharacters($name);
 
         return mb_substr(trim($name) !== '' ? $name : 'file', 0, 255);
     }

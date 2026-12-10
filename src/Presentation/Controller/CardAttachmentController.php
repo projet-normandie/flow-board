@@ -78,8 +78,8 @@ class CardAttachmentController extends AbstractController
 
         $disposition = HeaderUtils::makeDisposition(
             $attachment->isImage() ? ResponseHeaderBag::DISPOSITION_INLINE : ResponseHeaderBag::DISPOSITION_ATTACHMENT,
-            $attachment->getOriginalName(),
-            $this->asciiFallback($attachment->getOriginalName()),
+            $attachment->getDownloadName(),
+            $this->asciiFallback($attachment->getDownloadName()),
         );
 
         return new StreamedResponse(static function () use ($stream): void {

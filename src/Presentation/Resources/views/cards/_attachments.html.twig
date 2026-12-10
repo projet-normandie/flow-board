@@ -27,13 +27,13 @@
                 <li class="card-attachment d-flex align-items-center gap-2 py-1">
                     {% if attachment.image %}
                         <a href="{{ url }}" target="_blank" rel="noopener" class="flex-shrink-0">
-                            <img src="{{ url }}" alt="{{ attachment.originalName }}" class="card-attachment-thumb" loading="lazy">
+                            <img src="{{ url }}" alt="{{ attachment.downloadName }}" class="card-attachment-thumb" loading="lazy">
                         </a>
                     {% else %}
                         <i class="bi {{ _self.file_icon(attachment.mimeType)|trim }} card-attachment-icon flex-shrink-0"></i>
                     {% endif %}
                     <div class="flex-grow-1 min-width-0">
-                        <a href="{{ url }}" {% if attachment.image %}target="_blank" rel="noopener"{% endif %} class="d-block text-truncate small fw-semibold" title="{{ attachment.originalName }}">{{ attachment.originalName }}</a>
+                        <a href="{{ url }}" {% if attachment.image %}target="_blank" rel="noopener"{% endif %} class="d-block text-truncate small fw-semibold" title="{{ attachment.downloadName }}">{{ attachment.downloadName }}</a>
                         <small class="text-muted">
                             {% if attachment.size >= 1048576 %}{{ (attachment.size / 1048576)|round(1) }} {{ 'attachment.unit_mb'|trans }}{% else %}{{ max(1, (attachment.size / 1024)|round) }} {{ 'attachment.unit_kb'|trans }}{% endif %}
                             · {{ attachment.author.fullName }} · {{ attachment.createdAt|date('d/m/Y H:i') }}

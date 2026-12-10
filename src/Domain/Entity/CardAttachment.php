@@ -84,6 +84,29 @@ class CardAttachment
         return $this->originalName;
     }
 
+    /**
+     * Name served on download and shown in the card: the original base name with
+     * the extension of the stored file, i.e. the one validated against the content.
+     * An upload named "invoice.js" detected as text is served as "invoice.txt".
+     */
+    public function getDownloadName(): string
+    {
+        $base = self::stripUnsafeCharacters(pathinfo($this->originalName, \PATHINFO_FILENAME));
+        $extension = pathinfo($this->path, \PATHINFO_EXTENSION);
+
+        return (trim($base) !== '' ? $base : 'file') . ($extension !== '' ? '.' . $extension : '');
+    }
+
+    /**
+     * Removes control characters (they would break the Content-Disposition header)
+     * and invisible format characters such as right-to-left overrides, which can
+     * disguise an extension ("invoice\u{202E}fdp.js" displays as "invoicesj.pdf").
+     */
+    public static function stripUnsafeCharacters(string $name): string
+    {
+        return (string) preg_replace('/[\p{Cc}\p{Cf}]/u', '', $name);
+    }
+
     public function setOriginalName(string $originalName): static
     {
         $this->originalName = $originalName;
