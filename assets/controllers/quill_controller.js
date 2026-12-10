@@ -22,7 +22,11 @@ export default class extends Controller {
         });
 
         if (this.element.value) {
-            this.quill.root.innerHTML = this.element.value;
+            // Load the stored HTML through Quill's model instead of innerHTML: it is
+            // parsed in an inert document and only known formats are kept, so markup
+            // such as <img onerror> can never run, even if the database holds some.
+            const delta = this.quill.clipboard.convert({ html: this.element.value });
+            this.quill.setContents(delta, 'silent');
         }
 
         this.quill.on('text-change', () => {
