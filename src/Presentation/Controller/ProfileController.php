@@ -13,6 +13,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -81,6 +82,7 @@ class ProfileController extends AbstractController
         EntityManagerInterface $entityManager,
         UserPasswordHasherInterface $passwordHasher,
         LoginHistoryRepository $loginHistoryRepository,
+        RateLimiterFactoryInterface $profilePasswordChangeLimiter,
     ): Response {
         /** @var User $user */
         $user = $this->getUser();
@@ -94,7 +96,16 @@ class ProfileController extends AbstractController
             /** @var string $currentPassword */
             $currentPassword = $passwordForm->get('currentPassword')->getData();
 
+            // Limits guessing of the current password from a hijacked session.
+            $limiter = $profilePasswordChangeLimiter->create($user->getUserIdentifier());
+            if ($limiter->consume(0)->getRemainingTokens() <= 0) {
+                $this->addFlash('danger', 'profile.flash.too_many_attempts');
+
+                return $this->redirectToRoute('app_profile', ['_fragment' => 'password']);
+            }
+
             if (!$passwordHasher->isPasswordValid($user, $currentPassword)) {
+                $limiter->consume();
                 $this->addFlash('danger', 'profile.flash.wrong_password');
 
                 return $this->redirectToRoute('app_profile', ['_fragment' => 'password']);
@@ -103,6 +114,8 @@ class ProfileController extends AbstractController
             /** @var string $plainPassword */
             $plainPassword = $passwordForm->get('plainPassword')->getData();
             $user->setPassword($passwordHasher->hashPassword($user, $plainPassword));
+            // A reset link sent before the change must not be usable afterwards.
+            $user->setResetPasswordRequest(null, null, null, null);
 
             $entityManager->flush();
 

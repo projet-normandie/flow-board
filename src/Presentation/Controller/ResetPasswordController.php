@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\Controller\ResetPasswordControllerTrait;
@@ -39,11 +40,19 @@ class ResetPasswordController extends AbstractController
         MailerInterface $mailer,
         UserRepository $userRepository,
         TranslatorInterface $translator,
+        RateLimiterFactoryInterface $passwordResetRequestLimiter,
     ): Response {
         $form = $this->createForm(ForgotPasswordFormType::class);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $limiter = $passwordResetRequestLimiter->create($request->getClientIp() ?? 'unknown');
+            if (!$limiter->consume()->isAccepted()) {
+                $this->addFlash('danger', 'reset_password.flash.too_many_requests');
+
+                return $this->redirectToRoute('app_forgot_password_request');
+            }
+
             /** @var string $email */
             $email = $form->get('email')->getData();
 
@@ -58,8 +67,10 @@ class ResetPasswordController extends AbstractController
     #[Route('/check-email', name: 'app_check_email')]
     public function checkEmail(): Response
     {
+        // Same page whether or not the account exists, so the form cannot be used
+        // to find out which emails have an account.
         if (null === $this->getTokenObjectFromSession()) {
-            return $this->redirectToRoute('app_forgot_password_request');
+            $this->setTokenObjectInSession($this->resetPasswordHelper->generateFakeResetToken());
         }
 
         return $this->render('@App/reset_password/check_email.html.twig');
@@ -123,7 +134,8 @@ class ResetPasswordController extends AbstractController
     ): RedirectResponse {
         $user = $userRepository->findOneBy(['email' => $emailFormData]);
 
-        if ($user instanceof User) {
+        // Disabled accounts get no reset link; the response stays the same as for an unknown email.
+        if ($user instanceof User && $user->isEnabled()) {
             try {
                 $resetToken = $this->resetPasswordHelper->generateResetToken($user);
             } catch (ResetPasswordExceptionInterface) {

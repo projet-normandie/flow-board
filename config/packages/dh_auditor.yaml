@@ -21,6 +21,13 @@ dh_auditor:
                     enabled: true
                 App\Domain\Entity\User:
                     enabled: true
+                    # Never copy credentials into the audit database (password hash, reset token)
+                    ignored_columns:
+                        - password
+                        - resetPasswordSelector
+                        - resetPasswordHashedToken
+                        - resetPasswordRequestedAt
+                        - resetPasswordExpiresAt
             storage_services:
                 - '@doctrine.orm.audit_entity_manager'
             auditing_services:

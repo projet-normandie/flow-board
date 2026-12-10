@@ -18,6 +18,14 @@ security:
         main:
             lazy: true
             provider: app_user_provider
+            # Refuses disabled accounts at login and on every request of an open session
+            user_checker: App\Application\Security\UserChecker
+            user_checker_on_refresh: true
+
+            # Per username+IP, plus a global per-IP limit (5x max_attempts)
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
 
             form_login:
                 login_path: app_login
@@ -46,8 +54,9 @@ security:
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
         - { path: ^/reset-password, roles: PUBLIC_ACCESS }
+        - { path: ^/admin/user, roles: ROLE_SUPER_ADMIN }
         - { path: ^/admin, roles: ROLE_ADMIN }
-        - { path: ^/audit/, roles: [ ROLE_SUPER_ADMIN ] }
+        - { path: ^/audit, roles: [ ROLE_SUPER_ADMIN ] }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:

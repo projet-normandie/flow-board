@@ -34,3 +34,4 @@ phpstan.neon
 
 /.claude/feature-status/
 /.superpowers/
+/.claude/security-audits/

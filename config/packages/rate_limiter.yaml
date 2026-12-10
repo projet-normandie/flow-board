@@ -1,0 +1,20 @@
+framework:
+    rate_limiter:
+        # Password reset requests, per client IP (public route)
+        password_reset_request:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+        # Wrong "current password" attempts on the profile page, per user
+        profile_password_change:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+
+when@test:
+    framework:
+        cache:
+            pools:
+                # Keep limiter state in memory so test runs never share counters
+                cache.rate_limiter:
+                    adapter: cache.adapter.array

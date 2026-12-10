@@ -45,6 +45,7 @@ reset_password.reset.title: Réinitialiser votre mot de passe
 reset_password.reset.submit: Réinitialiser le mot de passe
 reset_password.flash.invalid_token: Ce lien de réinitialisation est invalide ou a expiré.
 reset_password.flash.password_updated: Votre mot de passe a été modifié avec succès.
+reset_password.flash.too_many_requests: Trop de demandes de réinitialisation. Réessayez dans quelques minutes.
 reset_password.email.subject: Réinitialisation de votre mot de passe
 reset_password.email.greeting: Bonjour,
 reset_password.email.intro: Une demande de réinitialisation de mot de passe a été effectuée pour votre compte FlowBoard.
@@ -235,6 +236,7 @@ profile.confirm_password: Confirmer le mot de passe
 profile.flash.info_updated: Informations mises à jour avec succès.
 profile.flash.password_updated: Mot de passe modifié avec succès.
 profile.flash.wrong_password: Le mot de passe actuel est incorrect.
+profile.flash.too_many_attempts: Trop de tentatives échouées. Réessayez dans quelques minutes.
 
 # Login History
 login_history.title: Historique des connexions

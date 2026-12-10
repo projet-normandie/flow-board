@@ -63,7 +63,7 @@ make worker                 # Consume the async transport (emails, notifications
 - Entity namespace: `App\Entity`, repository namespace: `App\Repository`
 - Column positions use spacing of 1000 for drag-and-drop reordering
 - Soft delete via Gedmo on Card entity (planned)
-- Security roles: ROLE_USER (view), ROLE_ADMIN (CRUD), ROLE_SUPER_ADMIN (user management)
+- Security roles: ROLE_USER (full access to the projects they are a member of), ROLE_ADMIN (CRUD), ROLE_SUPER_ADMIN (user management)
 
 ## Workflow feature
 
