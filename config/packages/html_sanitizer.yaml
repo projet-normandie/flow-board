@@ -11,12 +11,16 @@ framework:
                     contenteditable: ['span']
                     # Quill code blocks
                     data-language: ['div']
-                    # Quill indent / align / code-block classes (ql-*)
+                    # Quill indent / align / code-block classes, narrowed to ql-* by QuillAttributeSanitizer
                     class: '*'
-                    # Quill text color / background
+                    # Quill text color / background, narrowed to color / background-color by QuillAttributeSanitizer
                     style: ['span']
                     target: ['a']
                     rel: ['a']
+                # The Quill toolbar has no image button: no media, so no remote tracking pixels
+                drop_elements: ['img', 'picture', 'source', 'video', 'audio', 'track']
+                with_attribute_sanitizers:
+                    - App\Infrastructure\HtmlSanitizer\QuillAttributeSanitizer
                 allowed_link_schemes: ['http', 'https', 'mailto']
                 allow_relative_links: false
                 force_attributes:

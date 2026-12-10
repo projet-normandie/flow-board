@@ -64,4 +64,44 @@ class CardDescriptionSanitizerTest extends KernelTestCase
             self::assertStringContainsString($expected, $result);
         }
     }
+
+    public function testOnlyKeepsQuillClasses(): void
+    {
+        $result = $this->sanitizer->sanitize(
+            '<p class="position-fixed top-0 w-100 ql-align-center">x</p><a href="https://example.com" class="btn btn-danger">y</a>'
+        );
+
+        self::assertStringContainsString('<p class="ql-align-center">', $result);
+        self::assertStringNotContainsString('position-fixed', $result);
+        self::assertStringNotContainsString('btn', $result);
+    }
+
+    public function testOnlyKeepsTextColors(): void
+    {
+        $result = $this->sanitizer->sanitize(
+            '<span style="position: fixed; inset: 0; background: url(https://evil.test/p); color: rgb(230, 0, 0); background-color: #ffff00">x</span>'
+            . '<span style="background-color: url(https://evil.test/p)">y</span>'
+        );
+
+        self::assertStringContainsString('color: rgb(230, 0, 0)', $result);
+        self::assertStringContainsString('background-color: #ffff00', $result);
+        self::assertStringNotContainsString('position', $result);
+        self::assertStringNotContainsString('evil.test', $result);
+    }
+
+    public function testDropsImagesAndMedia(): void
+    {
+        $result = $this->sanitizer->sanitize('<p>a<img src="https://evil.test/pixel.gif">b</p>');
+
+        self::assertStringNotContainsString('<img', $result);
+        self::assertStringNotContainsString('evil.test', $result);
+    }
+
+    public function testOnlyAllowsNonEditableQuillMarkers(): void
+    {
+        $result = $this->sanitizer->sanitize('<span contenteditable="true">x</span><span class="ql-ui" contenteditable="false"></span>');
+
+        self::assertStringNotContainsString('contenteditable="true"', $result);
+        self::assertStringContainsString('contenteditable="false"', $result);
+    }
 }
