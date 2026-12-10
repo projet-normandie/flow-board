@@ -35,7 +35,7 @@ make serve                 # Start Symfony server + npm run watch
 make serve-stop            # Stop server
 
 # Messenger
-make worker                 # Consume the async transport (emails, notifications...) — run in a separate terminal during dev
+make worker                 # Consume the async transport (emails, notifications...) and the scheduler (daily tasks) — run in a separate terminal during dev
 ```
 
 ## Architecture

@@ -73,6 +73,19 @@ final class PurgeDeletedCardAttachmentsCommandTest extends KernelTestCase
         self::assertTrue($this->storage->fileExists('cards/recent.pdf'));
     }
 
+    public function testCommandIsScheduledDaily(): void
+    {
+        $kernel = self::$kernel;
+        assert(null !== $kernel);
+        $tester = new CommandTester((new Application($kernel))->find('debug:scheduler'));
+
+        $tester->execute([]);
+
+        $display = $tester->getDisplay();
+        self::assertStringContainsString('app:attachment:purge-deleted-cards', $display);
+        self::assertStringContainsString('0 3 * * *', $display);
+    }
+
     private function cardWithAttachment(?\DateTimeImmutable $deletedAt, string $path): int
     {
         $card = CardFactory::createOne();

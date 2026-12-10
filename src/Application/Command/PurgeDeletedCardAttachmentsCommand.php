@@ -12,12 +12,15 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Scheduler\Attribute\AsCronTask;
 
 /**
  * Deletes the attachments (rows and files) of cards soft-deleted more than N days
  * ago. The cards themselves are kept, so they stay restorable from the archive,
- * without their files. Meant to run daily from cron.
+ * without their files. Runs daily through Symfony Scheduler (transport
+ * scheduler_default, consumed by the prod worker).
  */
+#[AsCronTask('0 3 * * *', schedule: 'default')]
 #[AsCommand(
     name: 'app:attachment:purge-deleted-cards',
     description: 'Delete the attachments of cards deleted more than N days ago',

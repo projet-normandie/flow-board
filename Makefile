@@ -111,7 +111,7 @@ assets-compile: ## Compile les assets dans le répertoire public
 ##---------------------------------------------------------------------------
 
 worker: ## Lance le worker Messenger (consomme la queue async : emails, notifications...)
-	$(CONSOLE_BIN) messenger:consume async -vv
+	$(CONSOLE_BIN) messenger:consume async scheduler_default -vv
 
 ##
 ## Serveur de développement
