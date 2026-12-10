@@ -231,6 +231,8 @@ profile.tab.password: Mot de passe
 profile.full_name: Nom complet
 profile.email: Email
 profile.current_password: Mot de passe actuel
+profile.current_password_help: Obligatoire uniquement pour changer d'e-mail.
+profile.current_password_required: Saisissez votre mot de passe actuel pour changer d'e-mail.
 profile.new_password: Nouveau mot de passe
 profile.confirm_password: Confirmer le mot de passe
 profile.flash.info_updated: Informations mises à jour avec succès.

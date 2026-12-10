@@ -231,6 +231,8 @@ profile.tab.password: Password
 profile.full_name: Full name
 profile.email: Email
 profile.current_password: Current password
+profile.current_password_help: Required only to change your email.
+profile.current_password_required: Enter your current password to change your email.
 profile.new_password: New password
 profile.confirm_password: Confirm password
 profile.flash.info_updated: Information updated successfully.

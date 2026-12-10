@@ -199,6 +199,84 @@ final class AccountSecurityTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testEmailChangeRequiresCurrentPassword(): void
+    {
+        $user = UserFactory::createOne();
+        $this->client->loginUser($user);
+        $newEmail = $this->uniqueEmail();
+
+        $this->updateProfile($user->getFullName(), $newEmail, '');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($user->getEmail(), $this->reloaded($user)->getEmail());
+
+        $this->updateProfile($user->getFullName(), $newEmail, 'wrong-password');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($user->getEmail(), $this->reloaded($user)->getEmail());
+
+        $this->updateProfile($user->getFullName(), $newEmail, self::PASSWORD);
+        self::assertResponseRedirects('/profile');
+        self::assertSame($newEmail, $this->reloaded($user)->getEmail());
+    }
+
+    public function testFailedEmailChangeKeepsTheSession(): void
+    {
+        $user = UserFactory::createOne();
+        $this->client->loginUser($user);
+
+        $this->updateProfile($user->getFullName(), $this->uniqueEmail(), 'wrong-password');
+        $this->client->request('GET', '/profile');
+
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testNameChangeDoesNotRequirePassword(): void
+    {
+        $user = UserFactory::createOne();
+        $this->client->loginUser($user);
+
+        $this->updateProfile('Renamed User', $user->getEmail(), '');
+
+        self::assertResponseRedirects('/profile');
+        self::assertSame('Renamed User', $this->reloaded($user)->getFullName());
+    }
+
+    public function testEmailChangeIsValidated(): void
+    {
+        $user = UserFactory::createOne();
+        $taken = UserFactory::createOne();
+        $this->client->loginUser($user);
+
+        $this->updateProfile($user->getFullName(), $taken->getEmail(), self::PASSWORD);
+        self::assertResponseStatusCodeSame(422);
+
+        $this->updateProfile($user->getFullName(), 'not-an-email', self::PASSWORD);
+        self::assertResponseStatusCodeSame(422);
+
+        self::assertSame($user->getEmail(), $this->reloaded($user)->getEmail());
+    }
+
+    public function testEmailChangeInvalidatesPendingResetLink(): void
+    {
+        $user = UserFactory::createOne();
+        $this->requestReset($user->getEmail());
+        self::assertNotNull($this->reloaded($user)->getResetPasswordSelector());
+
+        $this->client->loginUser($this->reloaded($user));
+        $this->updateProfile($user->getFullName(), $this->uniqueEmail(), self::PASSWORD);
+
+        self::assertNull($this->reloaded($user)->getResetPasswordSelector());
+    }
+
+    private function updateProfile(string $fullName, string $email, string $currentPassword): void
+    {
+        $crawler = $this->client->request('GET', '/profile');
+        $form = $crawler->filter('form[action$="/profile"]')->form();
+        $form['profile_info_form[fullName]'] = $fullName;
+        $form['profile_info_form[email]'] = $email;
+        $form['profile_info_form[currentPassword]'] = $currentPassword;
+        $this->client->submit($form);
+    }
+
     private function mainContent(string $html): string
     {
         $crawler = new Crawler($html);

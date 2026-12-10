@@ -10,12 +10,15 @@ use App\Presentation\Form\ProfileInfoFormType;
 use App\Presentation\Form\ProfilePasswordFormType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[IsGranted('ROLE_USER')]
 class ProfileController extends AbstractController
@@ -47,9 +50,13 @@ class ProfileController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         LoginHistoryRepository $loginHistoryRepository,
+        UserPasswordHasherInterface $passwordHasher,
+        RateLimiterFactoryInterface $profilePasswordChangeLimiter,
+        TranslatorInterface $translator,
     ): Response {
         /** @var User $user */
         $user = $this->getUser();
+        $originalEmail = $user->getEmail();
 
         $infoForm = $this->createForm(ProfileInfoFormType::class, $user, [
             'action' => $this->generateUrl('app_profile_info'),
@@ -57,11 +64,31 @@ class ProfileController extends AbstractController
         $infoForm->handleRequest($request);
 
         if ($infoForm->isSubmitted() && $infoForm->isValid()) {
-            $entityManager->flush();
+            $emailChanged = $user->getEmail() !== $originalEmail;
+            $error = $emailChanged
+                ? $this->checkCurrentPassword($infoForm, $user, $passwordHasher, $profilePasswordChangeLimiter)
+                : null;
 
-            $this->addFlash('success', 'profile.flash.info_updated');
+            if ($error === null) {
+                if ($emailChanged) {
+                    // A reset link sent to the previous address must not be usable afterwards.
+                    $user->setResetPasswordRequest(null, null, null, null);
+                }
 
-            return $this->redirectToRoute('app_profile');
+                $entityManager->flush();
+
+                $this->addFlash('success', 'profile.flash.info_updated');
+
+                return $this->redirectToRoute('app_profile');
+            }
+
+            $infoForm->get('currentPassword')->addError(new FormError($translator->trans($error)));
+        }
+
+        if ($infoForm->isSubmitted()) {
+            // The form wrote the submitted values into the logged-in user: restore them,
+            // otherwise the session would keep an email that was never saved.
+            $entityManager->refresh($user);
         }
 
         $passwordForm = $this->createForm(ProfilePasswordFormType::class, $user, [
@@ -73,7 +100,7 @@ class ProfileController extends AbstractController
             'passwordForm' => $passwordForm,
             'loginHistories' => $loginHistoryRepository->findByUser($user),
             'activeTab' => 'info',
-        ]);
+        ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     #[Route('/profile/password', name: 'app_profile_password', methods: ['POST'])]
@@ -134,5 +161,35 @@ class ProfileController extends AbstractController
             'loginHistories' => $loginHistoryRepository->findByUser($user),
             'activeTab' => 'password',
         ]);
+    }
+
+    /**
+     * @param FormInterface<User> $form
+     *
+     * @return string|null translation key of the error, null when the password is correct
+     */
+    private function checkCurrentPassword(
+        FormInterface $form,
+        User $user,
+        UserPasswordHasherInterface $passwordHasher,
+        RateLimiterFactoryInterface $limiterFactory,
+    ): ?string {
+        $limiter = $limiterFactory->create($user->getUserIdentifier());
+        if ($limiter->consume(0)->getRemainingTokens() <= 0) {
+            return 'profile.flash.too_many_attempts';
+        }
+
+        $currentPassword = $form->get('currentPassword')->getData();
+        if (!is_string($currentPassword) || $currentPassword === '') {
+            return 'profile.current_password_required';
+        }
+
+        if (!$passwordHasher->isPasswordValid($user, $currentPassword)) {
+            $limiter->consume();
+
+            return 'profile.flash.wrong_password';
+        }
+
+        return null;
     }
 }
