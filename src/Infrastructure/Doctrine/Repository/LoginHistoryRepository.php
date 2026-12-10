@@ -50,4 +50,19 @@ class LoginHistoryRepository extends ServiceEntityRepository
 
         return $results;
     }
+
+    /**
+     * @return int number of deleted entries
+     */
+    public function deleteOlderThan(\DateTimeImmutable $limit): int
+    {
+        $deleted = $this->createQueryBuilder('lh')
+            ->delete()
+            ->where('lh.createdAt < :limit')
+            ->setParameter('limit', $limit)
+            ->getQuery()
+            ->execute();
+
+        return \is_int($deleted) ? $deleted : 0;
+    }
 }
