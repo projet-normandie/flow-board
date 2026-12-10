@@ -26,6 +26,12 @@ class ColumnController extends AbstractController
     ): JsonResponse {
         $this->denyAccessUnlessGranted(ProjectVoter::VIEW, $column->getBoard()->getProject());
 
+        // A cross-site form cannot send application/json without a CORS preflight,
+        // which the app never grants: this blocks CSRF on this JSON endpoint.
+        if ($request->getContentTypeFormat() !== 'json') {
+            return new JsonResponse(['error' => 'Expected application/json'], Response::HTTP_UNSUPPORTED_MEDIA_TYPE);
+        }
+
         /** @var array{position?: int} $data */
         $data = json_decode($request->getContent(), true);
 

@@ -34,8 +34,9 @@ class CommentController extends AbstractController
         $this->denyAccessUnlessGranted(CardVoter::VIEW, $card);
 
         $content = trim($request->request->getString('content'));
+        $token = $request->request->getString('_token');
 
-        if ($content === '') {
+        if ($content === '' || !$this->isCsrfTokenValid('create_comment' . $card->getId(), $token)) {
             return $this->renderShowModal($card);
         }
 

@@ -356,7 +356,7 @@ final class CardControllerTest extends TestCase
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::once())->method('flush');
 
-        $request = new Request(content: '{"columnId":5,"position":2000}');
+        $request = new Request(server: ['CONTENT_TYPE' => 'application/json'], content: '{"columnId":5,"position":2000}');
         $request->setMethod('POST');
 
         $response = $this->controller->move($request, $card, $entityManager, $columnRepository);
@@ -379,7 +379,7 @@ final class CardControllerTest extends TestCase
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::never())->method('flush');
 
-        $request = new Request(content: '{"columnId":5,"position":2000}');
+        $request = new Request(server: ['CONTENT_TYPE' => 'application/json'], content: '{"columnId":5,"position":2000}');
         $request->setMethod('POST');
 
         $response = $this->controller->move($request, $card, $entityManager, $columnRepository);
@@ -393,7 +393,7 @@ final class CardControllerTest extends TestCase
         $columnRepository = $this->createStub(ColumnRepository::class);
         $entityManager = $this->createStub(EntityManagerInterface::class);
 
-        $request = new Request(content: '{"columnId":5}');
+        $request = new Request(server: ['CONTENT_TYPE' => 'application/json'], content: '{"columnId":5}');
         $request->setMethod('POST');
 
         $response = $this->controller->move($request, $card, $entityManager, $columnRepository);
@@ -410,7 +410,7 @@ final class CardControllerTest extends TestCase
 
         $entityManager = $this->createStub(EntityManagerInterface::class);
 
-        $request = new Request(content: '{"columnId":999,"position":1000}');
+        $request = new Request(server: ['CONTENT_TYPE' => 'application/json'], content: '{"columnId":999,"position":1000}');
         $request->setMethod('POST');
 
         $response = $this->controller->move($request, $card, $entityManager, $columnRepository);
@@ -424,7 +424,7 @@ final class CardControllerTest extends TestCase
         $columnRepository = $this->createStub(ColumnRepository::class);
         $entityManager = $this->createStub(EntityManagerInterface::class);
 
-        $request = new Request(content: '');
+        $request = new Request(server: ['CONTENT_TYPE' => 'application/json'], content: '');
         $request->setMethod('POST');
 
         $response = $this->controller->move($request, $card, $entityManager, $columnRepository);

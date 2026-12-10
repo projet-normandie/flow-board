@@ -45,7 +45,7 @@ final class ColumnControllerTest extends TestCase
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::once())->method('flush');
 
-        $request = new Request(content: '{"position":2000}');
+        $request = new Request(server: ['CONTENT_TYPE' => 'application/json'], content: '{"position":2000}');
         $request->setMethod('POST');
 
         $response = $this->controller->move($request, $column, $entityManager);
@@ -60,7 +60,7 @@ final class ColumnControllerTest extends TestCase
         $column = $this->createColumnWithBoardProject();
         $entityManager = $this->createStub(EntityManagerInterface::class);
 
-        $request = new Request(content: '{}');
+        $request = new Request(server: ['CONTENT_TYPE' => 'application/json'], content: '{}');
         $request->setMethod('POST');
 
         $response = $this->controller->move($request, $column, $entityManager);
@@ -79,7 +79,7 @@ final class ColumnControllerTest extends TestCase
 
         $entityManager = $this->createStub(EntityManagerInterface::class);
 
-        $request = new Request(content: '{"position":2000}');
+        $request = new Request(server: ['CONTENT_TYPE' => 'application/json'], content: '{"position":2000}');
         $request->setMethod('POST');
 
         $this->expectException(AccessDeniedException::class);

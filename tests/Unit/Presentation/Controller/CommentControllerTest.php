@@ -70,11 +70,28 @@ final class CommentControllerTest extends TestCase
     {
         $card = $this->createCardWithColumnBoardProject();
 
+        $this->csrfTokenManager->method('isTokenValid')->willReturn(true);
+
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::once())->method('persist');
         $entityManager->expects(self::once())->method('flush');
 
-        $request = new Request(request: ['content' => 'Hello']);
+        $request = new Request(request: ['content' => 'Hello', '_token' => 'valid-token']);
+        $request->setMethod('POST');
+
+        $this->controller->create($request, $card, $entityManager);
+    }
+
+    public function testCreateIgnoresRequestWithInvalidCsrfToken(): void
+    {
+        $card = $this->createCardWithColumnBoardProject();
+
+        $this->csrfTokenManager->method('isTokenValid')->willReturn(false);
+
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::never())->method('persist');
+
+        $request = new Request(request: ['content' => 'Hello', '_token' => 'forged-token']);
         $request->setMethod('POST');
 
         $this->controller->create($request, $card, $entityManager);

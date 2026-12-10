@@ -129,6 +129,7 @@
 
         <div class="card-show-right-form">
             <form data-ajax-form action="{{ path('app_comment_create', { id: card.id }) }}" method="POST">
+                <input type="hidden" name="_token" value="{{ csrf_token('create_comment' ~ card.id) }}">
                 <textarea name="content" class="form-control form-control-sm mb-2" rows="2" placeholder="{{ 'comment.placeholder'|trans }}" required></textarea>
                 <div class="text-end">
                     <button type="submit" class="btn btn-sm btn-primary">
