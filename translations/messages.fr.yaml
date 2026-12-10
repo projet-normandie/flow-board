@@ -169,6 +169,8 @@ attachment.unit_mb: Mo
 attachment.error.too_large: Fichier trop volumineux (2 Mo max).
 attachment.error.invalid_type: Type de fichier non autorisé.
 attachment.error.upload_failed: L'envoi du fichier a échoué.
+attachment.error.card_quota_reached: Cette carte a atteint sa limite de pièces jointes (20 fichiers, 50 Mo).
+attachment.error.too_many_uploads: Trop d'envois de fichiers. Réessayez dans quelques minutes.
 
 # Board
 board.title: Tableaux

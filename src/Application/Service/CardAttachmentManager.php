@@ -38,6 +38,7 @@ class CardAttachmentManager
     public function upload(Card $card, UploadedFile $file, User $author): CardAttachment
     {
         $this->validate($file);
+        $this->checkCardQuota($card, (int) $file->getSize());
 
         $mimeType = (string) $file->getMimeType();
         $path = \sprintf(
@@ -102,6 +103,28 @@ class CardAttachmentManager
     public function readStream(CardAttachment $attachment)
     {
         return $this->storage->readStream($attachment->getPath());
+    }
+
+    /**
+     * @throws InvalidAttachmentException
+     */
+    private function checkCardQuota(Card $card, int $incomingBytes): void
+    {
+        /** @var array{files: int|string, bytes: int|string|null} $usage */
+        $usage = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(a.id) AS files', 'SUM(a.size) AS bytes')
+            ->from(CardAttachment::class, 'a')
+            ->where('a.card = :card')
+            ->setParameter('card', $card)
+            ->getQuery()
+            ->getSingleResult();
+
+        if (
+            (int) $usage['files'] >= CardAttachment::MAX_FILES_PER_CARD
+            || (int) $usage['bytes'] + $incomingBytes > CardAttachment::MAX_TOTAL_BYTES_PER_CARD
+        ) {
+            throw new InvalidAttachmentException(InvalidAttachmentException::CARD_QUOTA_REACHED);
+        }
     }
 
     private function validate(UploadedFile $file): void

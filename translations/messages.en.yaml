@@ -169,6 +169,8 @@ attachment.unit_mb: MB
 attachment.error.too_large: File too large (2 MB max).
 attachment.error.invalid_type: File type not allowed.
 attachment.error.upload_failed: File upload failed.
+attachment.error.card_quota_reached: This card has reached its attachment limit (20 files, 50 MB).
+attachment.error.too_many_uploads: Too many uploads. Please try again in a few minutes.
 
 # Board
 board.title: Boards

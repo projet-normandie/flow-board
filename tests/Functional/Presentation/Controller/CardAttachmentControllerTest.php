@@ -83,6 +83,52 @@ final class CardAttachmentControllerTest extends WebTestCase
         self::assertCount(0, $this->attachmentsOfCard());
     }
 
+    public function testUploadRefusedWhenCardHasTooManyFiles(): void
+    {
+        CardAttachmentFactory::createMany(CardAttachment::MAX_FILES_PER_CARD, [
+            'card' => $this->card,
+            'author' => $this->member,
+        ]);
+        $this->client->loginUser($this->member);
+
+        $this->upload($this->uploadedFile("hello\n", 'notes.txt'));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.card-attachments .alert-danger');
+        self::assertCount(CardAttachment::MAX_FILES_PER_CARD, $this->attachmentsOfCard());
+    }
+
+    public function testUploadRefusedWhenCardSizeQuotaIsReached(): void
+    {
+        CardAttachmentFactory::createOne([
+            'card' => $this->card,
+            'author' => $this->member,
+            'size' => CardAttachment::MAX_TOTAL_BYTES_PER_CARD - 3,
+        ]);
+        $this->client->loginUser($this->member);
+
+        $this->upload($this->uploadedFile("hello\n", 'notes.txt'));
+
+        self::assertSelectorExists('.card-attachments .alert-danger');
+        self::assertCount(1, $this->attachmentsOfCard());
+    }
+
+    public function testUploadsAreRateLimitedPerUser(): void
+    {
+        $otherCard = CardFactory::createOne(['column' => $this->card->getColumn()]);
+        $this->client->loginUser($this->member);
+
+        $cards = [$this->card, $otherCard];
+        for ($i = 0; $i < 30; ++$i) {
+            $this->uploadTo($cards[$i % 2], $this->uploadedFile("file {$i}\n", "f{$i}.txt"));
+        }
+        $this->uploadTo($otherCard, $this->uploadedFile("one more\n", 'extra.txt'));
+
+        self::assertSelectorExists('.card-attachments .alert-danger');
+        $total = $this->em->getRepository(CardAttachment::class)->count(['card' => [$this->card, $otherCard]]);
+        self::assertSame(30, $total);
+    }
+
     public function testUploadWithInvalidCsrfCreatesNothing(): void
     {
         $this->client->loginUser($this->member);
@@ -243,12 +289,17 @@ final class CardAttachmentControllerTest extends WebTestCase
 
     private function upload(UploadedFile $file, ?string $token = null): void
     {
+        $this->uploadTo($this->card, $file, $token);
+    }
+
+    private function uploadTo(Card $card, UploadedFile $file, ?string $token = null): void
+    {
         if ($token === null) {
             // Any request first, so the browser has a session to hold the token.
-            $this->client->request('GET', '/cards/' . $this->card->getId() . '/show');
+            $this->client->request('GET', '/cards/' . $card->getId() . '/show');
         }
-        $this->client->request('POST', '/cards/' . $this->card->getId() . '/attachments', [
-            '_token' => $token ?? $this->csrfTokenInCurrentSession('upload_attachment' . $this->card->getId()),
+        $this->client->request('POST', '/cards/' . $card->getId() . '/attachments', [
+            '_token' => $token ?? $this->csrfTokenInCurrentSession('upload_attachment' . $card->getId()),
         ], ['file' => $file]);
     }
 

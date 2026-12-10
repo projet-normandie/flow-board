@@ -16,6 +16,10 @@ class CardAttachment
 
     public const string MAX_SIZE = '2M';
 
+    /** Per-card quotas, so one card cannot be used to fill the disk. */
+    public const int MAX_FILES_PER_CARD = 20;
+    public const int MAX_TOTAL_BYTES_PER_CARD = 50 * 1024 * 1024;
+
     /**
      * Allowed MIME types (as detected from the file content) => accepted extensions.
      * The first extension is the default one used for storage.

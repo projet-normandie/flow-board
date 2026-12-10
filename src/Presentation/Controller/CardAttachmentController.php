@@ -20,6 +20,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -35,7 +36,7 @@ class CardAttachmentController extends AbstractController
     }
 
     #[Route('/cards/{id}/attachments', name: 'app_attachment_upload', methods: ['POST'])]
-    public function upload(Request $request, Card $card): Response
+    public function upload(Request $request, Card $card, RateLimiterFactoryInterface $attachmentUploadLimiter): Response
     {
         $this->denyAccessUnlessGranted(CardVoter::VIEW, $card);
 
@@ -43,13 +44,17 @@ class CardAttachmentController extends AbstractController
             return $this->renderShowModal($card, InvalidAttachmentException::UPLOAD_FAILED);
         }
 
+        /** @var User $user */
+        $user = $this->getUser();
+
+        if (!$attachmentUploadLimiter->create($user->getUserIdentifier())->consume()->isAccepted()) {
+            return $this->renderShowModal($card, InvalidAttachmentException::TOO_MANY_UPLOADS);
+        }
+
         $file = $request->files->get('file');
         if (!$file instanceof UploadedFile) {
             return $this->renderShowModal($card, InvalidAttachmentException::UPLOAD_FAILED);
         }
-
-        /** @var User $user */
-        $user = $this->getUser();
 
         try {
             $this->attachmentManager->upload($card, $file, $user);
