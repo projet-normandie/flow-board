@@ -2,21 +2,12 @@ name: Deploy
 
 on:
     workflow_dispatch:
-        inputs:
-            environment:
-                description: 'Environment'
-                required: true
-                default: 'staging'
-                type: choice
-                options:
-                    - staging
-                    - production
 
 jobs:
     deploy:
         if: github.repository == 'projet-normandie/flow-board'
         runs-on: ubuntu-latest
-        environment: ${{ inputs.environment || 'staging' }}
+        environment: production
         steps:
             - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
