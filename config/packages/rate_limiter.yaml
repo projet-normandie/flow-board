@@ -15,11 +15,3 @@ framework:
             policy: sliding_window
             limit: 30
             interval: '10 minutes'
-
-when@test:
-    framework:
-        cache:
-            pools:
-                # Keep limiter state in memory so test runs never share counters
-                cache.rate_limiter:
-                    adapter: cache.adapter.array
