@@ -6,6 +6,9 @@ flysystem:
             adapter: 'local'
             options:
                 directory: '%kernel.project_dir%/../picture'
+                # Created on first write: the adapter is built on every user lookup (Doctrine
+                # listener), so an unreachable directory must not break the login.
+                lazy_root_creation: true
                 # Owner only: PHP-FPM runs as the user that owns the files, so no
                 # other account on the server can read the attachments.
                 permissions:
