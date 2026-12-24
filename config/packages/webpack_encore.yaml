@@ -25,3 +25,8 @@ webpack_encore:
     # If you have multiple builds:
     # builds:
     #     frontend: '%kernel.project_dir%/public/build/frontend'
+
+# The tests do not need the built assets (public/build is not versioned).
+when@test:
+    webpack_encore:
+        strict_mode: false

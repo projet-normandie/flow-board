@@ -3,76 +3,129 @@ name: Deploy
 on:
     workflow_dispatch:
 
+permissions:
+    contents: read
+
+# Never two deployments at once: the second one waits for the first.
+concurrency:
+    group: deploy-production
+    cancel-in-progress: false
+
 jobs:
+    quality:
+        uses: ./.github/workflows/quality.yml
+
+    tests:
+        uses: ./.github/workflows/tests.yml
+        secrets: inherit
+
     deploy:
+        needs: [quality, tests]
         if: github.repository == 'projet-normandie/flow-board'
         runs-on: ubuntu-latest
         environment: production
+        env:
+            APP_ENV: prod
+            DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         steps:
-            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+            - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+              with:
+                  fetch-depth: 10
+                  persist-credentials: false
 
-            - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+            - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
               with:
                   php-version: '8.5'
+                  tools: composer:v2
 
             - name: Install PHP dependencies
-              run: APP_ENV=prod composer install --no-dev --optimize-autoloader
+              run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
-            - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+            - name: Security audit
+              run: composer audit --no-dev
+
+            - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
               with:
                   node-version-file: '.nvmrc'
+                  cache: npm
 
             - name: Build assets
               run: npm ci && npm run build
 
             - name: Setup SSH
-              run: |
-                  mkdir -p ~/.ssh
-                  echo "${{ secrets.SSH_PRIVATE_KEY }}" | tr -d '\r' > ~/.ssh/id_ed25519
-                  chmod 600 ~/.ssh/id_ed25519
-                  # Pinned host key (no ssh-keyscan at deploy time, which would trust any host).
-                  if [ -z "${{ secrets.SSH_KNOWN_HOSTS }}" ]; then echo "Missing SSH_KNOWN_HOSTS secret" >&2; exit 1; fi
-                  echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
-                  chmod 644 ~/.ssh/known_hosts
-                  eval $(ssh-agent -a /tmp/ssh_agent.sock)
-                  ssh-add ~/.ssh/id_ed25519
               env:
-                  SSH_AUTH_SOCK: /tmp/ssh_agent.sock
+                  SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+                  SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+                  SSH_HOST: ${{ secrets.SSH_HOST }}
+                  SSH_PORT: ${{ secrets.SSH_PORT }}
+                  SSH_USER: ${{ secrets.SSH_USER }}
+              run: |
+                  for name in SSH_PRIVATE_KEY SSH_KNOWN_HOSTS SSH_HOST SSH_PORT SSH_USER DEPLOY_PATH; do
+                    if [ -z "${!name}" ]; then echo "Missing $name secret" >&2; exit 1; fi
+                  done
+                  mkdir -p ~/.ssh
+                  echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+                  # Pinned host key (no ssh-keyscan at deploy time, which would trust any host).
+                  echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+                  printf 'Host production\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/id_ed25519\n  ServerAliveInterval 60\n  ServerAliveCountMax 10\n' \
+                    "$SSH_HOST" "$SSH_PORT" "$SSH_USER" > ~/.ssh/config
+                  chmod 600 ~/.ssh/*
+
+            # Without it the site would start with the development settings of .env.
+            - name: Check the server configuration
+              run: ssh production "test -f '$DEPLOY_PATH/.env.local'" || { echo "Cannot connect, or .env.local is missing on the server" >&2; exit 1; }
 
             - name: Enable maintenance mode
-              env:
-                  SSH_AUTH_SOCK: /tmp/ssh_agent.sock
-              run: |
-                  ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-                    "touch ${{ secrets.DEPLOY_PATH }}/var/maintenance.lock"
+              run: ssh production "mkdir -p '$DEPLOY_PATH/var' && touch '$DEPLOY_PATH/var/maintenance.lock'"
 
             - name: Deploy
-              env:
-                  SSH_AUTH_SOCK: /tmp/ssh_agent.sock
               run: |
-                  rsync -azv --delete \
-                    -e "ssh -p ${{ secrets.SSH_PORT }}" \
+                  rsync -az --delete \
                     --exclude='.git' \
-                    --exclude='.github' \
-                    --exclude='.claude' \
-                    --exclude='var/' \
-                    --exclude='.env.local' \
-                    --exclude='.env.*.local' \
-                    --exclude='.env.dev' \
-                    --exclude='.env.test' \
-                    --exclude='config/secrets/prod/prod.decrypt.private.php' \
-                    --exclude='node_modules/' \
-                    --exclude='tests/' \
-                    --exclude='docs/' \
-                    --exclude='compose.yaml' \
-                    ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.DEPLOY_PATH }}/
-                  ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-                    "cd ${{ secrets.DEPLOY_PATH }} && (rm -rf var/cache/prod || rm -rf var/cache/prod || rm -rf var/cache/prod || true) && php bin/console cache:clear && php bin/console doctrine:migrations:migrate --no-interaction && php bin/console messenger:stop-workers"
+                    --exclude='/.github/' \
+                    --exclude='/.claude/' \
+                    --exclude='/var/' \
+                    --exclude='/.env.local' \
+                    --exclude='/.env.*.local' \
+                    --exclude='/config/secrets/prod/prod.decrypt.private.php' \
+                    --exclude='/node_modules/' \
+                    --exclude='/docs/' \
+                    --exclude='/tests/' \
+                    --exclude='/.env.dev' \
+                    --exclude='/.env.test' \
+                    --exclude='/compose.yaml' \
+                    ./ "production:$DEPLOY_PATH/"
+                  # Retried: a request still running can write to the cache while it is being removed.
+                  ssh production "cd '$DEPLOY_PATH' && (rm -rf var/cache/prod || rm -rf var/cache/prod || rm -rf var/cache/prod || true) && php bin/console cache:clear"
 
-            - name: Disable maintenance mode
-              if: success()
-              env:
-                  SSH_AUTH_SOCK: /tmp/ssh_agent.sock
+            - name: Update the databases
               run: |
-                  ssh -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-                    "rm -f ${{ secrets.DEPLOY_PATH }}/var/maintenance.lock"
+                  ssh production "cd '$DEPLOY_PATH' \
+                    && php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration \
+                    && php bin/console audit:schema:update --force"
+
+            # Workers finish their current message, then Supervisor restarts them on the new code.
+            - name: Restart Messenger workers
+              run: ssh production "cd '$DEPLOY_PATH' && php bin/console messenger:stop-workers"
+
+            # Stays on after a failure: better a maintenance page than a half-deployed site.
+            - name: Disable maintenance mode
+              run: ssh production "rm -f '$DEPLOY_PATH/var/maintenance.lock'"
+
+            # Skipped as long as the DISCORD_WEBHOOK_URL secret does not exist.
+            - name: Notify Discord
+              if: always()
+              env:
+                  STATUS: ${{ job.status }}
+                  DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+              run: |
+                  if [ -z "$DISCORD_WEBHOOK_URL" ]; then echo "No DISCORD_WEBHOOK_URL secret, skipped"; exit 0; fi
+                  if [ "$STATUS" = "success" ]; then
+                    HEADER="🚀 **FlowBoard deployed to production!**"
+                  else
+                    HEADER="❌ **FlowBoard deployment FAILED!**"
+                  fi
+                  COMMITS=$(git log -10 --pretty=format:"• \`%h\` %s")
+                  MSG=$(printf "%s\n\n**Last 10 commits:**\n%s" "$HEADER" "$COMMITS")
+                  jq -n --arg content "$MSG" '{content: $content}' \
+                    | curl -sS --fail -X POST "$DISCORD_WEBHOOK_URL" -H "Content-Type: application/json" -d @-
