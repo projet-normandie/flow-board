@@ -77,5 +77,8 @@ export function removeCsrfToken (formElement) {
     }
 }
 
-/* stimulusFetch: 'lazy' */
+// Eager on purpose: the listeners above must be active on every page, including the login page, which has no
+// data-controller="csrf-protection" element. Symfony remembers in the session that a double-submit was used and then
+// rejects any submission without it ("Invalid CSRF token").
+/* stimulusFetch: 'eager' */
 export default 'csrf-protection-controller';
