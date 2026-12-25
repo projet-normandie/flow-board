@@ -38,7 +38,9 @@ jobs:
                   php-version: '8.5'
                   tools: composer:v2
 
+            # A stuck download must fail the deployment, not hang it. The server is still untouched here.
             - name: Install PHP dependencies
+              timeout-minutes: 5
               run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
             - name: Security audit
@@ -50,6 +52,7 @@ jobs:
                   cache: npm
 
             - name: Build assets
+              timeout-minutes: 5
               run: npm ci && npm run build
 
             - name: Setup SSH
