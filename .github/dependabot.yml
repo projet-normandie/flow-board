@@ -1,0 +1,14 @@
+version: 2
+updates:
+    # Keeps the actions pinned by SHA up to date. Composer and npm are not listed:
+    # they are updated by hand, and audited daily on the server.
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: monthly
+      # One pull request for everything.
+      groups:
+          actions:
+              patterns: ['*']
+      commit-message:
+          prefix: ci
