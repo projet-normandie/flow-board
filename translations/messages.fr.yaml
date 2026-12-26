@@ -186,6 +186,13 @@ board.flash.updated: Tableau modifié avec succès.
 board.flash.deleted: Tableau supprimé avec succès.
 board.confirm_delete: Êtes-vous sûr de vouloir supprimer ce tableau ?
 board.no_cards: Aucune carte dans cette colonne.
+board.template.label: Type de tableau
+board.template.help: Crée les colonnes adaptées, modifiables ensuite.
+board.template.development: Développement
+board.template.sales: Commercial
+board.template.support: Support
+board.template.technical: Technique
+board.template.empty: Vide
 board.filter.all: Toutes
 board.filter.mine: Mes cartes
 board.filter.labels: Labels
