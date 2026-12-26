@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Domain\Entity;
 
 use App\Domain\Entity\Board;
 use App\Domain\Entity\Column;
+use App\Domain\Entity\Enum\BoardTemplate;
 use App\Domain\Entity\Project;
 use PHPUnit\Framework\TestCase;
 
@@ -75,6 +76,32 @@ final class BoardTest extends TestCase
 
         $this->board->addColumn($column);
         $this->board->removeColumn($column);
+
+        self::assertCount(0, $this->board->getColumns());
+    }
+
+    public function testApplyTemplateAddsItsColumnsInOrder(): void
+    {
+        $this->board->applyTemplate(BoardTemplate::DEVELOPMENT);
+
+        $positions = [];
+        foreach ($this->board->getColumns() as $column) {
+            self::assertSame($this->board, $column->getBoard());
+            $positions[$column->getName()] = $column->getPosition();
+        }
+
+        self::assertSame([
+            'Backlog' => 1000,
+            'To Do' => 2000,
+            'In Progress' => 3000,
+            'Review' => 4000,
+            'Done' => 5000,
+        ], $positions);
+    }
+
+    public function testApplyEmptyTemplateAddsNoColumn(): void
+    {
+        $this->board->applyTemplate(BoardTemplate::EMPTY);
 
         self::assertCount(0, $this->board->getColumns());
     }

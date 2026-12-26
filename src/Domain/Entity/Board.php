@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Entity;
 
+use App\Domain\Entity\Enum\BoardTemplate;
 use App\Domain\Entity\Trait\TimestampableTrait;
 use App\Infrastructure\Doctrine\Repository\BoardRepository;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -15,6 +16,9 @@ use Doctrine\ORM\Mapping as ORM;
 class Board
 {
     use TimestampableTrait;
+
+    /** Gap between two columns, leaving room for drag-and-drop reordering. */
+    private const int COLUMN_POSITION_STEP = 1000;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -29,7 +33,7 @@ class Board
     private Project $project;
 
     /** @var Collection<int, Column> */
-    #[ORM\OneToMany(targetEntity: Column::class, mappedBy: 'board', cascade: ['remove'])]
+    #[ORM\OneToMany(targetEntity: Column::class, mappedBy: 'board', cascade: ['persist', 'remove'])]
     #[ORM\OrderBy(['position' => 'ASC'])]
     private Collection $columns;
 
@@ -88,6 +92,19 @@ class Board
     public function removeColumn(Column $column): static
     {
         $this->columns->removeElement($column);
+
+        return $this;
+    }
+
+    public function applyTemplate(BoardTemplate $template): static
+    {
+        foreach ($template->columnNames() as $index => $name) {
+            $this->addColumn(
+                (new Column())
+                    ->setName($name)
+                    ->setPosition(($index + 1) * self::COLUMN_POSITION_STEP)
+            );
+        }
 
         return $this;
     }
